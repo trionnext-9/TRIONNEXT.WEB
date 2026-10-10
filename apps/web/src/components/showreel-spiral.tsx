@@ -34,7 +34,7 @@ const IDLE_RESUME_MS = 3500;
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 
 /**
- * โชว์รีลแบบเกลียว 3 มิติ (CSS 3D ล้วน ไม่มี WebGL) — ลาก/ปัด/เลื่อนหน้าเพื่อหมุน, คลิกการ์ดด้านหน้าเพื่อเปิดงาน
+ * โชว์รีลแบบเกลียว 3 มิติ (CSS 3D ล้วน ไม่มี WebGL) — ลาก/ปัด/เลื่อนซ้าย-ขวาเพื่อหมุน (เลื่อนขึ้น-ลงเป็นการเลื่อนหน้า), คลิกการ์ดด้านหน้าเพื่อเปิดงาน
  * ผู้ใช้คีย์บอร์ด/โปรแกรมอ่านหน้าจอใช้ปุ่มก่อนหน้า/ถัดไปและลิงก์ในคำบรรยาย
  */
 export function ShowreelSpiral({ events }: { events: ShowreelEvent[] }) {
@@ -63,7 +63,6 @@ export function ShowreelSpiral({ events }: { events: ShowreelEvent[] }) {
     lastX: 0,
     lastT: 0,
     lastInteract: -Infinity,
-    scrollOffset: 0,
     reduced: false,
     dims: { r: 360, w: 300, h: 190, dy: 64 },
   });
@@ -91,15 +90,26 @@ export function ShowreelSpiral({ events }: { events: ShowreelEvent[] }) {
     return () => ro.disconnect();
   }, [n]);
 
-  // หมุนตามการเลื่อนหน้า (ไม่ดักล้อเมาส์ — หน้ายังเลื่อนลงได้ปกติ)
+  // เลื่อนแนวนอน (ทัชแพดปัดซ้าย/ขวา หรือ Shift + ล้อเมาส์) = หมุนเกลียว
+  // เลื่อนแนวตั้ง = ปล่อยให้หน้าเว็บเลื่อนตามปกติ ไม่หมุน
   useEffect(() => {
-    const onScroll = () => {
-      motion.current.scrollOffset = window.scrollY / 140;
+    const el = stageRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+      const horizontal = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      if (!horizontal || dx === 0) return;
+      e.preventDefault(); // กันเบราว์เซอร์ย้อนหน้า (swipe back) ตอนปัดแนวนอน
+      const m = motion.current;
+      const px = e.deltaMode === 1 ? dx * 16 : dx; // ล้อเมาส์บางรุ่นส่งเป็นบรรทัด
+      m.target = null;
+      m.vel = 0;
+      m.pos += px / (m.dims.w * 0.9);
+      m.lastInteract = performance.now();
     };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [n]);
 
   // วนเฟรม: อัปเดต transform ตรงที่ DOM (ไม่ re-render React ทุกเฟรม)
   useEffect(() => {
@@ -126,7 +136,7 @@ export function ShowreelSpiral({ events }: { events: ShowreelEvent[] }) {
           m.pos += IDLE_SPEED * dt;
         }
       }
-      const p = m.pos + m.scrollOffset;
+      const p = m.pos;
       const { r, dy } = m.dims;
       for (let i = 0; i < n; i++) {
         const el = cardRefs.current[i];
@@ -160,7 +170,7 @@ export function ShowreelSpiral({ events }: { events: ShowreelEvent[] }) {
     const m = motion.current;
     touch();
     m.vel = 0;
-    m.target = Math.round((m.target ?? m.pos) + m.scrollOffset) + delta - m.scrollOffset;
+    m.target = Math.round(m.target ?? m.pos) + delta;
   };
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -204,7 +214,7 @@ export function ShowreelSpiral({ events }: { events: ShowreelEvent[] }) {
       router.push(`/events/${cards[i]!.slug}`);
       return;
     }
-    const p = m.pos + m.scrollOffset;
+    const p = m.pos;
     const k = mod(i - p + n / 2, n) - n / 2;
     goTo(Math.round(k));
   };
@@ -245,7 +255,7 @@ export function ShowreelSpiral({ events }: { events: ShowreelEvent[] }) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="absolute inset-0 cursor-grab touch-pan-y select-none active:cursor-grabbing"
+        className="absolute inset-0 cursor-grab touch-pan-y select-none overscroll-x-contain active:cursor-grabbing"
         style={{ perspective: '1400px' }}
       >
         <div

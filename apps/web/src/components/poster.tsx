@@ -31,7 +31,10 @@ export function Poster({
     <div
       role="img"
       aria-label={label}
-      className={cn('relative isolate flex h-full min-h-28 w-full flex-col justify-end overflow-hidden p-4 text-white', className)}
+      className={cn(
+        'relative isolate flex h-full min-h-28 w-full flex-col justify-end overflow-hidden p-4 text-white',
+        className,
+      )}
       style={{
         background: `linear-gradient(155deg, hsl(${h} 70% 22%), hsl(${(h + 40) % 360} 75% 38%) 55%, hsl(${(h + 80) % 360} 85% 55%))`,
       }}
@@ -45,10 +48,12 @@ export function Poster({
           maskImage: 'linear-gradient(200deg, black, transparent 70%)',
         }}
       />
-      <span className={`font-display font-bold uppercase leading-[0.95] tracking-tight text-balance ${text}`}>
+      <span
+        className={`font-display font-bold uppercase leading-[0.95] tracking-tight text-balance ${text}`}
+      >
         {headline}
       </span>
-      {sub ? <span className="mt-1 font-mono text-[11px] uppercase tracking-widest opacity-80">{sub}</span> : null}
+      {sub ? <span className="mt-1 text-xs font-medium opacity-85">{sub}</span> : null}
       {children}
     </div>
   );

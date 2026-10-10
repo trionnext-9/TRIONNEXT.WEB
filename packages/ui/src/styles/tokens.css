@@ -3,9 +3,10 @@
  * ใช้ผ่าน Tailwind v4 (@theme) และ CSS variables; dark mode ผ่าน prefers-color-scheme และ [data-theme]
  */
 @theme {
-  --font-display: var(--font-bai), 'Bai Jamjuree', 'IBM Plex Sans Thai', system-ui, sans-serif;
+  /* ทั้งระบบใช้ IBM Plex Sans Thai ตัวเดียว (หัวข้อ/เนื้อหา/ตัวเลข) — ตัวเลขที่ต้องตรงหลักใช้ tabular-nums */
+  --font-display: var(--font-plex-thai), 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, sans-serif;
   --font-sans: var(--font-plex-thai), 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), 'IBM Plex Mono', ui-monospace, monospace;
+  --font-mono: var(--font-plex-thai), 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, sans-serif;
 
   --color-bg: var(--tn-bg);
   --color-surface: var(--tn-surface);

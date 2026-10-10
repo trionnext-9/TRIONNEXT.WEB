@@ -1,7 +1,7 @@
 import '../globals.css';
 
 import { type Metadata, type Viewport } from 'next';
-import { Bai_Jamjuree, IBM_Plex_Mono, IBM_Plex_Sans_Thai } from 'next/font/google';
+import { IBM_Plex_Sans_Thai } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -12,9 +12,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { routing } from '@/i18n/routing';
 
-const display = Bai_Jamjuree({ subsets: ['thai', 'latin'], weight: ['500', '600', '700'], variable: '--font-bai' });
-const sans = IBM_Plex_Sans_Thai({ subsets: ['thai', 'latin'], weight: ['400', '500', '600'], variable: '--font-plex-thai' });
-const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '600'], variable: '--font-plex-mono' });
+const sans = IBM_Plex_Sans_Thai({ subsets: ['thai', 'latin'], weight: ['400', '500', '600', '700'], variable: '--font-plex-thai' });
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -41,7 +39,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   return (
-    <html lang={locale} className={`${display.variable} ${sans.variable} ${mono.variable}`}>
+    <html lang={locale} className={sans.variable}>
       <body className="min-h-dvh overflow-x-clip antialiased">
         <NextIntlClientProvider>
           <Providers>
