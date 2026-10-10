@@ -31,7 +31,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f3f4f2' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
     { media: '(prefers-color-scheme: dark)', color: '#0d1116' },
   ],
 };
@@ -42,7 +42,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   setRequestLocale(locale);
   return (
     <html lang={locale} className={`${display.variable} ${sans.variable} ${mono.variable}`}>
-      <body className="min-h-dvh antialiased">
+      <body className="min-h-dvh overflow-x-clip antialiased">
         <NextIntlClientProvider>
           <Providers>
             <SiteHeader />

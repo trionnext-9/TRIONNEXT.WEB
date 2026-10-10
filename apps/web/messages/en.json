@@ -24,7 +24,12 @@
     "terms": "Terms of use",
     "privacy": "Privacy policy",
     "refund": "Refund policy",
-    "contact": "Contact us · LINE @trionnext"
+    "contact": "Contact us · LINE @trionnext",
+    "service": "Services",
+    "support": "Support",
+    "contactTitle": "Contact",
+    "line": "LINE @trionnext",
+    "copyright": "© {year} Trion Next"
   },
   "common": {
     "viewAll": "View all",
@@ -85,8 +90,26 @@
     "resaleSub": "Payment is held in escrow until the buyer confirms they received the ticket",
     "rentalTitle": "Cameras and lenses for the show",
     "rentalSub": "Pick up at our Ari branch or get Messenger delivery in Bangkok",
+    "bannerLabel": "Campaigns and promotions",
+    "bannerPrev": "Previous slide",
+    "bannerNext": "Next slide",
+    "bannerSlide": "Slide {n} of {total}",
     "promoTitle": "Promotions",
-    "searchTitle": "Find an event"
+    "searchTitle": "Find an event",
+    "slideCta": "View details",
+    "aboutEyebrow": "About Trion Next",
+    "servicesTitle": "What we do",
+    "svcAgentBody": "Pick a show, rank up to 4 choices, and our team books them for you on sale day.",
+    "svcGo": "Go to {name}",
+    "stepsSub": "No need to camp on the sale page yourself. Our team books tickets for you on the organizer's platform.",
+    "platformsTitle": "We book on",
+    "ctaEyebrow": "Start today",
+    "ctaTitle": "Tell us the show. We'll do the booking.",
+    "ctaBody": "Pick a show, rank the choices you would accept, and get the result on sale day.",
+    "showreelTitle": "Concert showreel",
+    "dragHint": "Drag to spin · click the front card to open",
+    "showreelPrev": "Previous event",
+    "showreelNext": "Next event"
   },
   "listing": {
     "remaining": "{count} requests left",

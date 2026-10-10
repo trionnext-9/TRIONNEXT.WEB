@@ -1,3 +1,6 @@
+import { cn } from '@trionnext/ui';
+import { type ReactNode } from 'react';
+
 import { hueOf } from '@/lib/format';
 
 /**
@@ -10,12 +13,17 @@ export function Poster({
   sub,
   label,
   size = 'md',
+  className,
+  children,
 }: {
   seed: string;
   headline: string;
   sub?: string;
   label: string;
   size?: 'sm' | 'md' | 'lg';
+  className?: string;
+  /** เนื้อหาเพิ่มใต้ข้อความ เช่น ปุ่มแคปซูลบน Banner */
+  children?: ReactNode;
 }) {
   const h = hueOf(seed);
   const text = size === 'lg' ? 'text-4xl sm:text-5xl' : size === 'sm' ? 'text-lg' : 'text-2xl';
@@ -23,7 +31,7 @@ export function Poster({
     <div
       role="img"
       aria-label={label}
-      className="relative isolate flex h-full min-h-28 w-full flex-col justify-end overflow-hidden p-4 text-white"
+      className={cn('relative isolate flex h-full min-h-28 w-full flex-col justify-end overflow-hidden p-4 text-white', className)}
       style={{
         background: `linear-gradient(155deg, hsl(${h} 70% 22%), hsl(${(h + 40) % 360} 75% 38%) 55%, hsl(${(h + 80) % 360} 85% 55%))`,
       }}
@@ -41,6 +49,7 @@ export function Poster({
         {headline}
       </span>
       {sub ? <span className="mt-1 font-mono text-[11px] uppercase tracking-widest opacity-80">{sub}</span> : null}
+      {children}
     </div>
   );
 }

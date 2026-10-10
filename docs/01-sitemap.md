@@ -12,7 +12,7 @@
 ### 1. หน้าหลัก (Home)
 | หน้า | Route | Access | New | หมายเหตุ |
 | --- | --- | --- | --- | --- |
-| Home | `/` | P | | Section ตามลำดับ: Banner/Campaign carousel → Search bar → งานที่เปิดรับฝากกด (ใกล้เปิดขาย) → Event เร็วๆ นี้ → วิธีใช้บริการกดแทน 4 ขั้น → บัตรกำลังฝากขาย → กล้องแนะนำ → Promotion |
+| Home | `/` | P | | Section ตามลำดับ: โชว์รีลงานคอนเสิร์ตเกลียว 3 มิติ ธีมมืด (หมุนได้) → Banner carousel การ์ดโค้งเกือบเต็มจอ (Campaign แล้วต่อด้วย Promotion) → Event เร็วๆ นี้ (การ์ดซ้อนขอบล่าง Banner) → แนะนำบริการ → การ์ดบริการ 4 ใบ → Search bar → งานที่เปิดรับฝากกด (ใกล้เปิดขาย) → วิธีใช้บริการกดแทน 4 ขั้น → แพลตฟอร์มที่กดให้ → บัตรกำลังฝากขาย → กล้องแนะนำ → ชวนเริ่มใช้งาน |
 | Banner / Campaign landing | `/campaigns/[slug]` | P | | หน้า campaign ที่ Banner ลิงก์ไป |
 | Promotions | `/promotions` | P | | รวมโปรโมชั่น/คูปองสาธารณะ |
 | Help Center / FAQ | `/help`, `/help/[slug]` | P | ✚ | จัดการผ่าน Admin Content |
