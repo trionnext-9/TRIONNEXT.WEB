@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+@import '@trionnext/ui/styles.css';
+
+@source '../../../../packages/ui/src';
+
+body {
+  background: var(--tn-bg);
+  color: var(--tn-ink);
+  font-family: var(--font-sans);
+}

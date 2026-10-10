@@ -1,0 +1,34 @@
+{
+  "name": "@trionnext/worker",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "dev": "dotenv -e ../../.env -- nest start --watch --preserveWatchOutput",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@nestjs/bullmq": "^11.0.3",
+    "@nestjs/common": "^11.1.6",
+    "@nestjs/core": "^11.1.6",
+    "@trionnext/db": "workspace:*",
+    "@trionnext/shared": "workspace:*",
+    "bullmq": "^5.61.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.10",
+    "@swc/core": "^1.13.5",
+    "@trionnext/config": "workspace:*",
+    "@types/node": "^24.7.0",
+    "dotenv-cli": "^10.0.0",
+    "eslint": "^9.37.0",
+    "typescript": "^5.9.3",
+    "unplugin-swc": "^1.5.7",
+    "vitest": "^3.2.4"
+  }
+}
