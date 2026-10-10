@@ -54,7 +54,7 @@ export default async function MyRequestsPage({
             href={`/account/requests?tab=${k}`}
             aria-current={k === tab ? 'page' : undefined}
             className={`flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold ${
-              k === tab ? 'border-ink bg-ink text-bg' : 'border-line bg-surface hover:bg-surface-2'
+              k === tab ? 'border-primary bg-primary text-primary-ink' : 'border-line bg-surface hover:bg-surface-2'
             }`}
           >
             {t(LABEL[k])}

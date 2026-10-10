@@ -39,7 +39,7 @@ export default async function RentalsPage({
             href={x ? `/rentals?type=${x}` : '/rentals'}
             aria-current={x === valid ? 'page' : undefined}
             className={`flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-sm font-semibold ${
-              x === valid ? 'border-ink bg-ink text-bg' : 'border-line bg-surface hover:bg-surface-2'
+              x === valid ? 'border-primary bg-primary text-primary-ink' : 'border-line bg-surface hover:bg-surface-2'
             }`}
           >
             {x ? t(x) : t('all')}

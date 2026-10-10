@@ -24,7 +24,12 @@
     "terms": "ข้อกำหนดการใช้งาน",
     "privacy": "นโยบายความเป็นส่วนตัว",
     "refund": "นโยบายการคืนเงิน",
-    "contact": "ติดต่อเรา · LINE @trionnext"
+    "contact": "ติดต่อเรา · LINE @trionnext",
+    "service": "บริการ",
+    "support": "ช่วยเหลือ",
+    "contactTitle": "ติดต่อ",
+    "line": "LINE @trionnext",
+    "copyright": "© {year} Trion Next"
   },
   "common": {
     "viewAll": "ดูทั้งหมด",
@@ -85,8 +90,26 @@
     "resaleSub": "เงินพักใน Escrow จนผู้ซื้อยืนยันว่าได้รับบัตร",
     "rentalTitle": "กล้องและเลนส์ไปคอนเสิร์ต",
     "rentalSub": "รับที่สาขาอารีย์ หรือส่ง Messenger ในกรุงเทพฯ",
+    "bannerLabel": "แคมเปญและโปรโมชั่น",
+    "bannerPrev": "สไลด์ก่อนหน้า",
+    "bannerNext": "สไลด์ถัดไป",
+    "bannerSlide": "สไลด์ {n} จาก {total}",
     "promoTitle": "โปรโมชั่น",
-    "searchTitle": "หางานที่อยากไป"
+    "searchTitle": "หางานที่อยากไป",
+    "slideCta": "ดูรายละเอียด",
+    "aboutEyebrow": "เกี่ยวกับ Trion Next",
+    "servicesTitle": "บริการของเรา",
+    "svcAgentBody": "เลือกงาน เรียงเงื่อนไข 1–4 แล้วให้ทีมงานกดให้ในวันเปิดขาย",
+    "svcGo": "ไปที่{name}",
+    "stepsSub": "ไม่ต้องเฝ้าหน้าจอตอนเปิดขายเอง ทีมงานของเรากดบัตรบนแพลตฟอร์มของผู้จัดให้คุณ",
+    "platformsTitle": "ทีมงานกดให้บนแพลตฟอร์ม",
+    "ctaEyebrow": "เริ่มได้เลยวันนี้",
+    "ctaTitle": "งานที่อยากไป ให้เรากดให้",
+    "ctaBody": "เลือกงาน เรียงเงื่อนไขที่รับได้ แล้วรอรับผลในวันเปิดขาย",
+    "showreelTitle": "โชว์รีลงานคอนเสิร์ต",
+    "dragHint": "ลากเพื่อหมุน · คลิกการ์ดหน้าสุดเพื่อดูงาน",
+    "showreelPrev": "งานก่อนหน้า",
+    "showreelNext": "งานถัดไป"
   },
   "listing": {
     "remaining": "รับได้อีก {count} คำขอ",

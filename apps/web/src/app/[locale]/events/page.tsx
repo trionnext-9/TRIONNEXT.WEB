@@ -49,7 +49,7 @@ export default async function EventsPage({
               href={value ? `/events?status=${value}` : '/events'}
               aria-current={active ? 'page' : undefined}
               className={`flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-sm font-semibold ${
-                active ? 'border-ink bg-ink text-bg' : 'border-line bg-surface hover:bg-surface-2'
+                active ? 'border-primary bg-primary text-primary-ink' : 'border-line bg-surface hover:bg-surface-2'
               }`}
             >
               {t(key)}

@@ -13,11 +13,11 @@ export async function SearchForm({ defaultValue, large = false, action }: { defa
         type="search"
         defaultValue={defaultValue}
         placeholder={t('searchPlaceholder')}
-        className={`w-full min-w-0 rounded-md border border-line bg-surface px-3 text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-primary ${large ? 'min-h-14 text-base' : 'min-h-11 text-sm'}`}
+        className={`w-full min-w-0 rounded-full border border-line bg-surface px-4 text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-primary ${large ? 'min-h-14 text-base' : 'min-h-11 text-sm'}`}
       />
       <button
         type="submit"
-        className={`shrink-0 rounded-md bg-ink px-4 font-semibold text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${large ? 'min-h-14' : 'min-h-11 text-sm'}`}
+        className={`shrink-0 rounded-full bg-primary px-5 font-semibold text-primary-ink hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${large ? 'min-h-14' : 'min-h-11 text-sm'}`}
       >
         {t('search')}
       </button>

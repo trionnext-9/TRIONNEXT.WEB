@@ -3,6 +3,54 @@
 
 @source '../../../../packages/ui/src';
 
+/* สีน้ำเงินเข้มสำหรับการ์ดเด่นและ footer (ตระกูลเดียวกับ primary) */
+@theme {
+  --color-deep: var(--tn-deep);
+  --color-deep-ink: var(--tn-deep-ink);
+  --color-deep-muted: var(--tn-deep-muted);
+}
+
+/*
+ * ชุดสีของหน้าเว็บลูกค้า (override tokens กลางจาก @trionnext/ui; admin ยังใช้ชุดเดิม)
+ * Primary #2563EB · Accent (marquee) #EF4444 · Background #FFFFFF
+ */
+:root {
+  --tn-bg: #ffffff;
+  --tn-surface: #ffffff;
+  --tn-surface-2: #f1f5f9;
+  --tn-line: #e2e8f0;
+  --tn-primary: #2563eb;
+  --tn-primary-ink: #ffffff;
+  --tn-primary-soft: #dbeafe;
+  --tn-marquee: #ef4444;
+  --tn-marquee-soft: #fee2e2;
+  --tn-deep: #0b1f4f;
+  --tn-deep-ink: #ffffff;
+  --tn-deep-muted: #b6c6ea;
+  /* โค้งมนขึ้นให้ดูเป็นมิตร */
+  --radius-md: 14px;
+  --radius-lg: 24px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --tn-primary: #60a5fa;
+    --tn-primary-ink: #0b1a33;
+    --tn-primary-soft: #172a4d;
+    --tn-marquee: #f87171;
+    --tn-marquee-soft: #3b1619;
+    --tn-deep: #0f2a66;
+  }
+}
+:root[data-theme='dark'] {
+  --tn-primary: #60a5fa;
+  --tn-primary-ink: #0b1a33;
+  --tn-primary-soft: #172a4d;
+  --tn-marquee: #f87171;
+  --tn-marquee-soft: #3b1619;
+  --tn-deep: #0f2a66;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
