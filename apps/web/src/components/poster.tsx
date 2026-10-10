@@ -1,0 +1,46 @@
+import { hueOf } from '@/lib/format';
+
+/**
+ * โปสเตอร์แบบตัวอักษร (ยังไม่มีรูปจริงจาก S3) — สีคงที่ต่องาน เพื่อให้จำงานได้จากสี
+ * role="img" + aria-label แทน alt text
+ */
+export function Poster({
+  seed,
+  headline,
+  sub,
+  label,
+  size = 'md',
+}: {
+  seed: string;
+  headline: string;
+  sub?: string;
+  label: string;
+  size?: 'sm' | 'md' | 'lg';
+}) {
+  const h = hueOf(seed);
+  const text = size === 'lg' ? 'text-4xl sm:text-5xl' : size === 'sm' ? 'text-lg' : 'text-2xl';
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className="relative isolate flex h-full min-h-28 w-full flex-col justify-end overflow-hidden p-4 text-white"
+      style={{
+        background: `linear-gradient(155deg, hsl(${h} 70% 22%), hsl(${(h + 40) % 360} 75% 38%) 55%, hsl(${(h + 80) % 360} 85% 55%))`,
+      }}
+    >
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 opacity-35"
+        style={{
+          backgroundImage: 'radial-gradient(rgba(255,255,255,.55) 1px, transparent 1.4px)',
+          backgroundSize: '9px 9px',
+          maskImage: 'linear-gradient(200deg, black, transparent 70%)',
+        }}
+      />
+      <span className={`font-display font-bold uppercase leading-[0.95] tracking-tight text-balance ${text}`}>
+        {headline}
+      </span>
+      {sub ? <span className="mt-1 font-mono text-[11px] uppercase tracking-widest opacity-80">{sub}</span> : null}
+    </div>
+  );
+}

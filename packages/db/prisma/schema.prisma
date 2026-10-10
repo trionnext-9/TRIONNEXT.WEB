@@ -1,0 +1,1328 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [btree_gist, pg_trgm]
+}
+
+// ───────────────────────────── Identity ─────────────────────────────
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum KycStatus {
+  NONE
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AuthProvider {
+  PASSWORD
+  GOOGLE
+  LINE
+}
+
+model User {
+  id              String     @id @default(cuid())
+  email           String?    @unique
+  emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(3)
+  phone           String?    @unique // E.164 +66...
+  phoneVerifiedAt DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
+  passwordHash    String?    @map("password_hash") // argon2id
+  displayName     String     @map("display_name")
+  firstName       String?    @map("first_name")
+  lastName        String?    @map("last_name")
+  avatarUrl       String?    @map("avatar_url")
+  locale          String     @default("th")
+  status          UserStatus @default(ACTIVE)
+  kycStatus       KycStatus  @default(NONE) @map("kyc_status")
+  riskFlags       String[]   @default([]) @map("risk_flags")
+  lastLoginAt     DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt       DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  authAccounts        AuthAccount[]
+  sessions            Session[]
+  addresses           Address[]
+  kycSubmissions      KycSubmission[]
+  bankAccounts        BankAccount[]
+  orders              Order[]
+  bookingRequests     BookingRequest[]
+  tickets             Ticket[]                 @relation("TicketOwner")
+  rentalBookings      RentalBooking[]
+  resaleListings      ResaleListing[]          @relation("Seller")
+  payoutRequests      PayoutRequest[]
+  notifications       Notification[]
+  notificationPrefs   NotificationPreference[]
+  consents            Consent[]
+  wishlistItems       WishlistItem[]
+  couponRedemptions   CouponRedemption[]
+  userCoupons         UserCoupon[]
+  savedPaymentMethods SavedPaymentMethod[]
+  pushSubscriptions   PushSubscription[]
+
+  @@map("users")
+}
+
+model AuthAccount {
+  id                String       @id @default(cuid())
+  userId            String       @map("user_id")
+  provider          AuthProvider
+  providerAccountId String       @map("provider_account_id")
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("auth_accounts")
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  userId           String    @map("user_id")
+  refreshTokenHash String    @unique @map("refresh_token_hash")
+  familyId         String    @map("family_id") // refresh rotation: reuse detection
+  userAgent        String?   @map("user_agent")
+  ip               String?
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model OtpCode {
+  id         String    @id @default(cuid())
+  target     String // phone or email
+  purpose    String // VERIFY_PHONE | VERIFY_EMAIL | RESET_PASSWORD
+  codeHash   String    @map("code_hash")
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([target, purpose])
+  @@map("otp_codes")
+}
+
+model Address {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  label       String?
+  recipient   String
+  phone       String
+  line1       String
+  line2       String?
+  subdistrict String
+  district    String
+  province    String
+  postalCode  String   @map("postal_code")
+  taxId       String?  @map("tax_id") // สำหรับใบกำกับภาษี
+  isDefault   Boolean  @default(false) @map("is_default")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("addresses")
+}
+
+model KycSubmission {
+  id              String     @id @default(cuid())
+  userId          String     @map("user_id")
+  fullNameTh      String     @map("full_name_th")
+  fullNameEn      String?    @map("full_name_en")
+  nationalIdEnc   String     @map("national_id_enc") // AES-256-GCM
+  nationalIdLast4 String     @map("national_id_last4")
+  dateOfBirth     DateTime   @map("date_of_birth") @db.Timestamptz(3)
+  idCardImageKey  String     @map("id_card_image_key") // private bucket
+  selfieImageKey  String     @map("selfie_image_key")
+  status          KycStatus  @default(PENDING)
+  rejectReason    String?    @map("reject_reason")
+  reviewedById    String?    @map("reviewed_by_id")
+  reviewedAt      DateTime?  @map("reviewed_at") @db.Timestamptz(3)
+  retainUntil     DateTime?  @map("retain_until") @db.Timestamptz(3) // PDPA retention
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  user            User       @relation(fields: [userId], references: [id])
+  reviewedBy      AdminUser? @relation(fields: [reviewedById], references: [id])
+
+  @@index([status, createdAt])
+  @@map("kyc_submissions")
+}
+
+model Consent {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  type      String // TERMS | PRIVACY | MARKETING | RESALE_POLICY | RENTAL_TERMS
+  version   String
+  granted   Boolean
+  ip        String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@map("consents")
+}
+
+// ───────────────────────────── Admin ─────────────────────────────
+
+enum AdminRole {
+  AGENT
+  SUPER_ADMIN
+  OPS
+  FINANCE
+  CONTENT
+  SUPPORT
+}
+
+model AdminUser {
+  id            String      @id @default(cuid())
+  email         String      @unique
+  name          String
+  passwordHash  String      @map("password_hash")
+  totpSecretEnc String?     @map("totp_secret_enc")
+  roles         AdminRole[]
+  isActive      Boolean     @default(true) @map("is_active")
+  lastLoginAt   DateTime?   @map("last_login_at") @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  kycReviews       KycSubmission[]
+  assignedRequests BookingRequest[] @relation("AssignedAgent")
+  auditLogs        AuditLog[]
+
+  @@map("admin_users")
+}
+
+model AuditLog {
+  id         String     @id @default(cuid())
+  actorType  String     @map("actor_type") // ADMIN | USER | SYSTEM
+  adminId    String?    @map("admin_id")
+  userId     String?    @map("user_id")
+  action     String // e.g. refund.approve
+  entityType String     @map("entity_type")
+  entityId   String     @map("entity_id")
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?    @map("user_agent")
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  admin      AdminUser? @relation(fields: [adminId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([adminId, createdAt])
+  @@map("audit_logs") // REVOKE UPDATE, DELETE ใน migration
+}
+
+model SystemSetting {
+  key         String   @id // e.g. resale.priceCapPercent
+  value       Json
+  updatedById String?  @map("updated_by_id")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("system_settings")
+}
+
+// ───────────────────────────── Catalog & Booking Agent ─────────────────────────────
+
+enum ServiceCategory {
+  EVENT_TICKET
+  RESTAURANT // Phase 2 — เตรียมไว้
+}
+
+model SourcePlatform {
+  id               String           @id @default(cuid())
+  name             String // แพลตฟอร์มขายบัตรต้นทาง
+  website          String
+  supportsTransfer Boolean          @default(false) @map("supports_transfer") // โอนบัตร/เปลี่ยนชื่อผู้ถือได้
+  allowedMethods   String[]         @map("allowed_methods") // COMPANY_ACCOUNT | CUSTOMER_ACCOUNT | PHYSICAL
+  deliveryMethods  String[]         @map("delivery_methods") // TRANSFER | IN_CUSTOMER_ACCOUNT | EFILE | PHYSICAL_SHIP | PHYSICAL_MEETUP
+  termsNote        String?          @map("terms_note") // ข้อจำกัด/เงื่อนไขของแพลตฟอร์มที่ทีมงานต้องรู้
+  isActive         Boolean          @default(true) @map("is_active")
+  eventListings    EventListing[]
+  bookingAccounts  BookingAccount[]
+
+  @@map("source_platforms")
+}
+
+enum ListingStatus {
+  DRAFT
+  OPEN
+  FULL
+  CLOSED
+  ENDED
+  CANCELLED
+}
+
+model EventListing {
+  id                      String           @id @default(cuid())
+  slug                    String           @unique
+  category                ServiceCategory  @default(EVENT_TICKET)
+  kind                    String           @default("CURATED") // CURATED | CUSTOM (สร้างจากคำขอลูกค้า ไม่แสดงสาธารณะ)
+  title                   String
+  titleEn                 String?          @map("title_en")
+  eventType               String           @map("event_type") // CONCERT | FESTIVAL | SPORT | EXHIBITION | OTHER
+  artists                 String[]         @default([])
+  venueName               String           @map("venue_name")
+  province                String
+  description             String
+  posterKey               String?          @map("poster_key")
+  platformId              String           @map("platform_id")
+  sourceUrl               String           @map("source_url")
+  onSaleAt                DateTime         @map("on_sale_at") @db.Timestamptz(3)
+  requestCloseAt          DateTime         @map("request_close_at") @db.Timestamptz(3)
+  platformLimitPerAccount Int              @default(4) @map("platform_limit_per_account") // limit ใบต่อบัญชีของแพลตฟอร์ม
+  capacity                Int // จำนวนคำขอสูงสุดที่รับ
+  confirmedCount          Int              @default(0) @map("confirmed_count")
+  feePercent              Int?             @map("fee_percent") // null = ใช้ agent.feePercent
+  allowedMethods          String[]         @map("allowed_methods") // ย่อยจาก platform.allowedMethods
+  resaleEnabled           Boolean          @default(true) @map("resale_enabled")
+  resalePriceCapPct       Int?             @map("resale_price_cap_pct")
+  status                  ListingStatus    @default(DRAFT)
+  version                 Int              @default(0)
+  createdAt               DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt               DateTime?        @map("deleted_at") @db.Timestamptz(3)
+  platform                SourcePlatform   @relation(fields: [platformId], references: [id])
+  showtimes               Showtime[]
+  zones                   Zone[]
+  requests                BookingRequest[]
+  resaleListings          ResaleListing[]
+
+  @@index([status, onSaleAt])
+  @@map("event_listings") // CHECK (confirmed_count <= capacity)
+}
+
+model Showtime {
+  id             String              @id @default(cuid())
+  listingId      String              @map("listing_id")
+  startsAt       DateTime            @map("starts_at") @db.Timestamptz(3)
+  label          String? // "รอบ 1", "Day 2"
+  listing        EventListing        @relation(fields: [listingId], references: [id])
+  preferences    BookingPreference[]
+  tickets        Ticket[]
+  resaleListings ResaleListing[]
+
+  @@index([listingId, startsAt])
+  @@map("showtimes")
+}
+
+model Zone {
+  id                String              @id @default(cuid())
+  listingId         String              @map("listing_id")
+  name              String // "VIP", "Standing A"
+  faceValueSatang   Int                 @map("face_value_satang")
+  platformFeeSatang Int                 @default(0) @map("platform_fee_satang") // ค่าธรรมเนียมแพลตฟอร์มต่อใบ (ประมาณการ)
+  isSeated          Boolean             @default(true) @map("is_seated")
+  sortOrder         Int                 @default(0) @map("sort_order")
+  listing           EventListing        @relation(fields: [listingId], references: [id])
+  preferences       BookingPreference[]
+
+  @@unique([listingId, name])
+  @@map("zones")
+}
+
+enum BookingRequestStatus {
+  DRAFT
+  QUOTE_PENDING
+  QUOTED
+  REJECTED
+  PENDING_PAYMENT
+  EXPIRED
+  CONFIRMED
+  CANCELLED
+  ASSIGNED
+  IN_PROGRESS
+  NEEDS_CUSTOMER_DECISION
+  RESULT_SUBMITTED
+  SECURED
+  FAILED
+  DELIVERED
+  DISPUTED
+  COMPLETED
+  REFUNDED
+}
+
+model BookingRequest {
+  id               String               @id @default(cuid())
+  requestNo        String               @unique @map("request_no") // AG-YYMM-NNNNN
+  userId           String               @map("user_id")
+  category         ServiceCategory      @default(EVENT_TICKET)
+  listingId        String?              @map("listing_id")
+  customEventInfo  Json?                @map("custom_event_info") // CUSTOM: { title, url, date, note }
+  status           BookingRequestStatus @default(DRAFT)
+  bookingMethod    String?              @map("booking_method") // COMPANY_ACCOUNT | CUSTOMER_ACCOUNT | PHYSICAL
+  deliveryMethod   String?              @map("delivery_method")
+  maxTicketSatang  Int?                 @map("max_ticket_satang") // ยอดค่าบัตรสูงสุดจากทุกเงื่อนไข
+  feePercent       Int?                 @map("fee_percent")
+  estFeeSatang     Int?                 @map("est_fee_satang") // ค่าบริการคิดจากยอดสูงสุด
+  quotedById       String?              @map("quoted_by_id")
+  quoteNote        String?              @map("quote_note")
+  refundTo         String               @default("WALLET") @map("refund_to") // WALLET | ORIGINAL (ส่วนต่าง/คืนเงิน)
+  attendeeNames    String[]             @default([]) @map("attendee_names")
+  queuePosition    Int?                 @map("queue_position") // ลำดับชำระก่อนได้ก่อน
+  assignedAgentId  String?              @map("assigned_agent_id")
+  bookingAccountId String?              @map("booking_account_id")
+  decisionDeadline DateTime?            @map("decision_deadline") @db.Timestamptz(3)
+  securedAt        DateTime?            @map("secured_at") @db.Timestamptz(3)
+  deliveredAt      DateTime?            @map("delivered_at") @db.Timestamptz(3)
+  completedAt      DateTime?            @map("completed_at") @db.Timestamptz(3)
+  version          Int                  @default(0)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user             User                 @relation(fields: [userId], references: [id])
+  listing          EventListing?        @relation(fields: [listingId], references: [id])
+  assignedAgent    AdminUser?           @relation("AssignedAgent", fields: [assignedAgentId], references: [id])
+  bookingAccount   BookingAccount?      @relation(fields: [bookingAccountId], references: [id])
+  preferences      BookingPreference[]
+  attempts         BookingAttempt[]
+  credential       CustomerCredential?
+  messages         RequestMessage[]
+  orders           Order[]
+  tickets          Ticket[]
+  disputes         Dispute[]
+
+  @@index([listingId, status])
+  @@index([assignedAgentId, status])
+  @@index([userId, createdAt])
+  @@map("booking_requests")
+}
+
+model BookingPreference {
+  id                      String         @id @default(cuid())
+  requestId               String         @map("request_id")
+  rank                    Int // 1–4
+  showtimeId              String?        @map("showtime_id")
+  zoneId                  String?        @map("zone_id") // null = โซนใดก็ได้ในช่วงราคา
+  quantity                Int
+  maxPricePerTicketSatang Int            @map("max_price_per_ticket_satang")
+  seatsTogether           Boolean        @default(true) @map("seats_together")
+  allowPartial            Boolean        @default(false) @map("allow_partial")
+  minQuantity             Int?           @map("min_quantity")
+  note                    String?
+  request                 BookingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  showtime                Showtime?      @relation(fields: [showtimeId], references: [id])
+  zone                    Zone?          @relation(fields: [zoneId], references: [id])
+
+  @@unique([requestId, rank])
+  @@map("booking_preferences")
+}
+
+model BookingAttempt {
+  id                String         @id @default(cuid())
+  requestId         String         @map("request_id")
+  agentId           String         @map("agent_id")
+  outcome           String // SECURED_RANK | ALTERNATIVE_OFFERED | FAILED
+  matchedRank       Int?           @map("matched_rank") // 1–4 หรือ null (ALTERNATIVE)
+  showtimeLabel     String?        @map("showtime_label")
+  zoneLabel         String?        @map("zone_label")
+  seatsInfo         String?        @map("seats_info") // แถว/ที่นั่ง
+  quantity          Int?
+  ticketPriceSatang Int?           @map("ticket_price_satang") // ต่อใบ จริง
+  platformFeeSatang Int?           @map("platform_fee_satang") // รวม จริง
+  platformOrderRef  String?        @map("platform_order_ref")
+  evidenceKeys      String[]       @default([]) @map("evidence_keys")
+  alternativeDetail Json?          @map("alternative_detail") // ทางเลือกที่เสนอลูกค้า
+  customerDecision  String?        @map("customer_decision") // ACCEPTED | DECLINED | TIMEOUT
+  reviewStatus      String         @default("PENDING") @map("review_status") // PENDING | APPROVED | RETURNED
+  reviewedById      String?        @map("reviewed_by_id") // ≠ agentId
+  reviewNote        String?        @map("review_note")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  reviewedAt        DateTime?      @map("reviewed_at") @db.Timestamptz(3)
+  request           BookingRequest @relation(fields: [requestId], references: [id])
+
+  @@index([requestId])
+  @@map("booking_attempts")
+}
+
+model BookingAccount {
+  id                   String           @id @default(cuid())
+  platformId           String           @map("platform_id")
+  label                String // ชื่อเรียกภายใน ห้ามใส่รหัสผ่าน
+  loginEnc             String           @map("login_enc") // เข้ารหัส (vault key)
+  secretEnc            String           @map("secret_enc")
+  ownerNote            String?          @map("owner_note")
+  maxRequestsPerOnSale Int              @default(1) @map("max_requests_per_on_sale")
+  isActive             Boolean          @default(true) @map("is_active")
+  platform             SourcePlatform   @relation(fields: [platformId], references: [id])
+  requests             BookingRequest[]
+
+  @@map("booking_accounts")
+}
+
+model CustomerCredential {
+  id             String         @id @default(cuid())
+  requestId      String         @unique @map("request_id")
+  loginEnc       String         @map("login_enc") // vault key แยกจาก FIELD_ENCRYPTION
+  secretEnc      String         @map("secret_enc")
+  revealFrom     DateTime       @map("reveal_from") @db.Timestamptz(3)
+  revealUntil    DateTime       @map("reveal_until") @db.Timestamptz(3)
+  purgeAt        DateTime       @map("purge_at") @db.Timestamptz(3)
+  purgedAt       DateTime?      @map("purged_at") @db.Timestamptz(3)
+  consentVersion String         @map("consent_version")
+  request        BookingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("customer_credentials")
+}
+
+model RequestMessage {
+  id             String         @id @default(cuid())
+  requestId      String         @map("request_id")
+  senderType     String         @map("sender_type") // USER | ADMIN | SYSTEM
+  senderId       String?        @map("sender_id")
+  body           String
+  attachmentKeys String[]       @default([]) @map("attachment_keys")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  request        BookingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, createdAt])
+  @@map("request_messages")
+}
+
+model WaitlistEntry {
+  id         String    @id @default(cuid())
+  listingId  String    @map("listing_id")
+  userId     String    @map("user_id")
+  notifiedAt DateTime? @map("notified_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([listingId, userId])
+  @@map("waitlist_entries")
+}
+
+// ───────────────────────────── Commerce ─────────────────────────────
+
+enum OrderType {
+  AGENT
+  RENTAL
+  RESALE
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  FULFILLED
+  EXPIRED
+  CANCELLED
+  REFUND_REQUESTED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+model Order {
+  id                 String          @id @default(cuid())
+  orderNo            String          @unique @map("order_no") // TN-YYMM-000123
+  userId             String          @map("user_id")
+  type               OrderType
+  status             OrderStatus     @default(PENDING_PAYMENT)
+  subtotalSatang     Int             @map("subtotal_satang")
+  feeSatang          Int             @default(0) @map("fee_satang")
+  discountSatang     Int             @default(0) @map("discount_satang")
+  depositSatang      Int             @default(0) @map("deposit_satang") // rental deposit (refundable)
+  shippingSatang     Int             @default(0) @map("shipping_satang")
+  totalSatang        Int             @map("total_satang")
+  couponId           String?         @map("coupon_id")
+  holdExpiresAt      DateTime        @map("hold_expires_at") @db.Timestamptz(3)
+  paidAt             DateTime?       @map("paid_at") @db.Timestamptz(3)
+  idempotencyKey     String?         @map("idempotency_key")
+  taxInvoiceInfo     Json?           @map("tax_invoice_info")
+  statusBeforeRefund OrderStatus?    @map("status_before_refund") // คืนสถานะเดิมเมื่อคำขอคืนเงินถูกปฏิเสธ
+  purpose            String          @default("PRIMARY") // AGENT_REQUEST | AGENT_TOPUP | RENTAL | RENTAL_EXTENSION | RENTAL_DAMAGE | RESALE
+  bookingRequestId   String?         @map("booking_request_id")
+  rentalBookingId    String?         @map("rental_booking_id") // สำหรับ order เสริมของการเช่า (ต่อเวลา/ค่าเสียหาย)
+  walletUsedSatang   Int             @default(0) @map("wallet_used_satang")
+  version            Int             @default(0)
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user               User            @relation(fields: [userId], references: [id])
+  items              OrderItem[]
+  payments           Payment[]
+  coupon             Coupon?         @relation(fields: [couponId], references: [id])
+  rentalBooking      RentalBooking?  @relation("RentalPrimaryOrder")
+  extraForRental     RentalBooking?  @relation("RentalExtraOrders", fields: [rentalBookingId], references: [id])
+  resaleListing      ResaleListing?  @relation("ResaleOrder")
+  bookingRequest     BookingRequest? @relation(fields: [bookingRequestId], references: [id])
+
+  @@unique([userId, idempotencyKey])
+  @@index([status, holdExpiresAt])
+  @@index([userId, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id              String  @id @default(cuid())
+  orderId         String  @map("order_id")
+  kind            String // AGENT_TICKET_BUDGET | AGENT_FEE | RENTAL | RENTAL_ADDON | RESALE_TICKET
+  rentalProductId String? @map("rental_product_id")
+  accessoryId     String? @map("accessory_id")
+  resaleListingId String? @map("resale_listing_id")
+  description     String
+  quantity        Int     @default(1)
+  unitPriceSatang Int     @map("unit_price_satang")
+  feeSatang       Int     @default(0) @map("fee_satang")
+  totalSatang     Int     @map("total_satang")
+  order           Order   @relation(fields: [orderId], references: [id])
+
+  @@map("order_items")
+}
+
+enum CouponType {
+  PERCENT
+  FIXED
+}
+
+model Coupon {
+  id                String             @id @default(cuid())
+  code              String             @unique
+  type              CouponType
+  value             Int // percent (1-100) or satang
+  maxDiscountSatang Int?               @map("max_discount_satang")
+  minSpendSatang    Int                @default(0) @map("min_spend_satang")
+  appliesTo         OrderType[]        @map("applies_to")
+  listingIds        String[]           @default([]) @map("listing_ids")
+  totalLimit        Int?               @map("total_limit")
+  perUserLimit      Int                @default(1) @map("per_user_limit")
+  usedCount         Int                @default(0) @map("used_count")
+  startsAt          DateTime           @map("starts_at") @db.Timestamptz(3)
+  endsAt            DateTime           @map("ends_at") @db.Timestamptz(3)
+  isActive          Boolean            @default(true) @map("is_active")
+  isPublic          Boolean            @default(false) @map("is_public")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  orders            Order[]
+  redemptions       CouponRedemption[]
+  collectedBy       UserCoupon[]
+
+  @@map("coupons")
+}
+
+model CouponRedemption {
+  id        String   @id @default(cuid())
+  couponId  String   @map("coupon_id")
+  userId    String   @map("user_id")
+  orderId   String   @unique @map("order_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  coupon    Coupon   @relation(fields: [couponId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([couponId, userId])
+  @@map("coupon_redemptions")
+}
+
+// ───────────────────────────── Payments ─────────────────────────────
+
+enum PaymentStatus {
+  PENDING
+  REQUIRES_ACTION
+  SUCCEEDED
+  FAILED
+  EXPIRED
+}
+
+model Payment {
+  id               String        @id @default(cuid())
+  orderId          String        @map("order_id")
+  provider         String
+  method           String
+  providerChargeId String?       @unique @map("provider_charge_id")
+  amountSatang     Int           @map("amount_satang")
+  status           PaymentStatus @default(PENDING)
+  failureCode      String?       @map("failure_code")
+  paidAt           DateTime?     @map("paid_at") @db.Timestamptz(3)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  order            Order         @relation(fields: [orderId], references: [id])
+  refunds          Refund[]
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model PaymentEvent {
+  id              String    @id @default(cuid())
+  provider        String
+  providerEventId String    @map("provider_event_id")
+  type            String
+  payload         Json
+  signatureValid  Boolean   @map("signature_valid")
+  processedAt     DateTime? @map("processed_at") @db.Timestamptz(3)
+  error           String?
+  receivedAt      DateTime  @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  @@unique([provider, providerEventId])
+  @@map("payment_events")
+}
+
+enum RefundStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+}
+
+model Refund {
+  id               String       @id @default(cuid())
+  paymentId        String       @map("payment_id")
+  amountSatang     Int          @map("amount_satang")
+  reason           String
+  status           RefundStatus @default(REQUESTED)
+  requestedByType  String       @map("requested_by_type") // USER | ADMIN | SYSTEM
+  requestedById    String?      @map("requested_by_id")
+  makerAdminId     String?      @map("maker_admin_id") // admin ที่ตรวจ/สร้างคำขอ (maker); SYSTEM เมื่อ event ยกเลิก
+  approvedById     String?      @map("approved_by_id") // checker: ต้อง ≠ makerAdminId
+  providerRefundId String?      @map("provider_refund_id")
+  toWallet         Boolean      @default(false) @map("to_wallet") // คืนเข้า wallet แทนช่องทางเดิม
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  payment          Payment      @relation(fields: [paymentId], references: [id])
+
+  @@index([status])
+  @@map("refunds")
+}
+
+// ───────────────────────────── Tickets (บัตรที่ได้จากการกดแทน) ─────────────────────────────
+
+enum TicketStatus {
+  HELD_BY_COMPANY
+  DELIVERED
+  LISTED_FOR_RESALE
+  TRANSFERRED_OUT
+  CANCELLED
+}
+
+model Ticket {
+  id               String          @id @default(cuid())
+  requestId        String          @map("request_id")
+  showtimeId       String?         @map("showtime_id")
+  ownerId          String          @map("owner_id")
+  zoneLabel        String          @map("zone_label")
+  seatLabel        String?         @map("seat_label")
+  faceValueSatang  Int             @map("face_value_satang")
+  platformOrderRef String?         @map("platform_order_ref")
+  deliveryMethod   String          @map("delivery_method")
+  deliveryRef      String?         @map("delivery_ref") // tracking / หลักฐานการโอน
+  fileKey          String?         @map("file_key") // e-ticket (private bucket)
+  status           TicketStatus    @default(HELD_BY_COMPANY)
+  deliveredAt      DateTime?       @map("delivered_at") @db.Timestamptz(3)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  request          BookingRequest  @relation(fields: [requestId], references: [id])
+  showtime         Showtime?       @relation(fields: [showtimeId], references: [id])
+  owner            User            @relation("TicketOwner", fields: [ownerId], references: [id])
+  resaleListings   ResaleListing[]
+
+  @@index([ownerId])
+  @@map("tickets")
+}
+
+// ───────────────────────────── Rental ─────────────────────────────
+
+model Branch {
+  id        String          @id @default(cuid())
+  name      String
+  address   String
+  openHours Json            @map("open_hours")
+  units     RentalUnit[]
+  bookings  RentalBooking[]
+
+  @@map("branches")
+}
+
+model RentalProduct {
+  id                     String       @id @default(cuid())
+  slug                   String       @unique
+  name                   String
+  brand                  String
+  type                   String // CAMERA | LENS | PHONE | ACCESSORY_KIT
+  specs                  Json
+  imageKeys              String[]     @default([]) @map("image_keys")
+  pricing                Json // [{ days:1, priceSatang }, { days:3, ... }, { days:7, ... }]
+  extraDaySatang         Int          @map("extra_day_satang")
+  depositSatang          Int          @map("deposit_satang")
+  replacementValueSatang Int          @map("replacement_value_satang")
+  isActive               Boolean      @default(true) @map("is_active")
+  createdAt              DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt              DateTime?    @map("deleted_at") @db.Timestamptz(3)
+  units                  RentalUnit[]
+  compatibleAccessories  Accessory[]
+
+  @@map("rental_products")
+}
+
+enum UnitStatus {
+  AVAILABLE
+  MAINTENANCE
+  RETIRED
+}
+
+model RentalUnit {
+  id        String          @id @default(cuid())
+  productId String          @map("product_id")
+  branchId  String          @map("branch_id")
+  serialNo  String          @unique @map("serial_no")
+  condition String // A | B | C + notes
+  status    UnitStatus      @default(AVAILABLE)
+  notes     String?
+  product   RentalProduct   @relation(fields: [productId], references: [id])
+  branch    Branch          @relation(fields: [branchId], references: [id])
+  bookings  RentalBooking[]
+
+  @@map("rental_units")
+}
+
+model Accessory {
+  id                String          @id @default(cuid())
+  name              String
+  pricePerDaySatang Int             @map("price_per_day_satang")
+  stock             Int
+  products          RentalProduct[]
+
+  @@map("accessories")
+}
+
+enum RentalStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  READY_FOR_PICKUP
+  ACTIVE
+  OVERDUE
+  RETURNED
+  INSPECTED
+  DAMAGE_CLAIM
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+model RentalBooking {
+  id                  String       @id @default(cuid())
+  bookingNo           String       @unique @map("booking_no")
+  orderId             String       @unique @map("order_id")
+  userId              String       @map("user_id")
+  unitId              String       @map("unit_id")
+  branchId            String       @map("branch_id")
+  depositRefundTo     String       @default("WALLET") @map("deposit_refund_to") // WALLET | ORIGINAL
+  startAt             DateTime     @map("start_at") @db.Timestamptz(3) // pickup
+  endAt               DateTime     @map("end_at") @db.Timestamptz(3) // return due
+  bufferEndAt         DateTime     @map("buffer_end_at") @db.Timestamptz(3) // endAt + buffer
+  deliveryMethod      String       @map("delivery_method") // PICKUP | MESSENGER
+  addressId           String?      @map("address_id")
+  addons              Json // [{accessoryId, qty}]
+  status              RentalStatus @default(PENDING_PAYMENT)
+  pickedUpAt          DateTime?    @map("picked_up_at") @db.Timestamptz(3)
+  returnedAt          DateTime?    @map("returned_at") @db.Timestamptz(3)
+  lateFeeSatang       Int          @default(0) @map("late_fee_satang")
+  damageFeeSatang     Int          @default(0) @map("damage_fee_satang")
+  depositRefundSatang Int?         @map("deposit_refund_satang")
+  version             Int          @default(0)
+  createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  order               Order        @relation("RentalPrimaryOrder", fields: [orderId], references: [id])
+  extraOrders         Order[]      @relation("RentalExtraOrders")
+  disputes            Dispute[]
+  user                User         @relation(fields: [userId], references: [id])
+  branch              Branch       @relation(fields: [branchId], references: [id])
+  unit                RentalUnit   @relation(fields: [unitId], references: [id])
+  inspections         Inspection[]
+  // EXCLUDE USING gist (unit_id WITH =, tstzrange(start_at, buffer_end_at) WITH &&) WHERE active
+
+  @@index([unitId, startAt])
+  @@map("rental_bookings")
+}
+
+model Inspection {
+  id        String        @id @default(cuid())
+  bookingId String        @map("booking_id")
+  phase     String // HANDOVER | RETURN
+  checklist Json // [{item, ok, note}]
+  photoKeys String[]      @map("photo_keys")
+  adminId   String        @map("admin_id")
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  booking   RentalBooking @relation(fields: [bookingId], references: [id])
+
+  @@map("inspections")
+}
+
+// ───────────────────────────── Resale ─────────────────────────────
+
+enum ResaleSource {
+  VIA_TRION
+  EXTERNAL
+}
+
+enum ResaleStatus {
+  DRAFT
+  PENDING_REVIEW
+  LISTED
+  REJECTED
+  RESERVED
+  SOLD
+  DELIVERED
+  COMPLETED
+  DISPUTED
+  CANCELLED
+  EXPIRED
+  REFUNDED
+}
+
+model ResaleListing {
+  id               String           @id @default(cuid())
+  sellerId         String           @map("seller_id")
+  listingId        String           @map("listing_id") // EventListing
+  showtimeId       String           @map("showtime_id") // บังคับ: ใช้คำนวณเวลาปิดรับ/auto-complete
+  source           ResaleSource
+  ticketId         String?          @map("ticket_id") // VIA_TRION only
+  sectionLabel     String           @map("section_label")
+  rowLabel         String?          @map("row_label")
+  seatLabel        String?          @map("seat_label")
+  quantity         Int              @default(1) // ขายเป็นชุด (เช่น คู่) ต้องซื้อพร้อมกัน
+  faceValueSatang  Int              @map("face_value_satang")
+  askPriceSatang   Int              @map("ask_price_satang")
+  sellerFeeSatang  Int              @map("seller_fee_satang")
+  buyerFeeSatang   Int              @map("buyer_fee_satang")
+  payoutSatang     Int              @map("payout_satang") // askPrice - sellerFee
+  purchasedFrom    String?          @map("purchased_from") // EXTERNAL: แพลตฟอร์มต้นทาง
+  status           ResaleStatus     @default(DRAFT)
+  rejectReason     String?          @map("reject_reason")
+  cancelledBy      String?          @map("cancelled_by") // SELLER | ADMIN | SYSTEM
+  reviewedById     String?          @map("reviewed_by_id")
+  reviewedAt       DateTime?        @map("reviewed_at") @db.Timestamptz(3)
+  buyerId          String?          @map("buyer_id")
+  orderId          String?          @unique @map("order_id")
+  deliverBy        DateTime?        @map("deliver_by") @db.Timestamptz(3)
+  deliveredAt      DateTime?        @map("delivered_at") @db.Timestamptz(3)
+  buyerConfirmedAt DateTime?        @map("buyer_confirmed_at") @db.Timestamptz(3)
+  completedAt      DateTime?        @map("completed_at") @db.Timestamptz(3)
+  version          Int              @default(0)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  seller           User             @relation("Seller", fields: [sellerId], references: [id])
+  eventListing     EventListing     @relation(fields: [listingId], references: [id])
+  showtime         Showtime         @relation(fields: [showtimeId], references: [id])
+  ticket           Ticket?          @relation(fields: [ticketId], references: [id])
+  order            Order?           @relation("ResaleOrder", fields: [orderId], references: [id])
+  evidence         ResaleEvidence[]
+  dispute          Dispute?
+  // partial unique: (ticket_id) WHERE status IN (PENDING_REVIEW, LISTED, RESERVED, SOLD, DELIVERED, DISPUTED)
+
+  @@index([listingId, status])
+  @@index([status, createdAt])
+  @@map("resale_listings")
+}
+
+model ResaleEvidence {
+  id         String        @id @default(cuid())
+  listingId  String        @map("listing_id")
+  kind       String // PURCHASE_PROOF | TICKET_IMAGE | DELIVERY_PROOF
+  fileKey    String        @map("file_key")
+  uploadedBy String        @map("uploaded_by") // SELLER | BUYER | ADMIN
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  listing    ResaleListing @relation(fields: [listingId], references: [id])
+
+  @@map("resale_evidence")
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED_BUYER
+  RESOLVED_SELLER
+  CLOSED
+}
+
+model Dispute {
+  id               String          @id @default(cuid())
+  listingId        String?         @unique @map("listing_id")
+  rentalBookingId  String?         @map("rental_booking_id")
+  bookingRequestId String?         @map("booking_request_id")
+  openedById       String          @map("opened_by_id")
+  reason           String
+  details          String
+  status           DisputeStatus   @default(OPEN)
+  resolution       String?
+  resolvedById     String?         @map("resolved_by_id")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  resolvedAt       DateTime?       @map("resolved_at") @db.Timestamptz(3)
+  listing          ResaleListing?  @relation(fields: [listingId], references: [id])
+  rentalBooking    RentalBooking?  @relation(fields: [rentalBookingId], references: [id])
+  bookingRequest   BookingRequest? @relation(fields: [bookingRequestId], references: [id])
+
+  @@map("disputes")
+}
+
+// ───────────────────────────── Ledger / Wallet / Payout ─────────────────────────────
+
+enum LedgerAccountType {
+  USER_AVAILABLE // ถอนได้
+  USER_PENDING // รอปลด escrow
+  USER_DEPOSIT_HELD // มัดจำเช่า
+  ESCROW // เงินผู้ซื้อ resale ที่ถืออยู่
+  GATEWAY_CLEARING // เงินที่ gateway ยังไม่ settle
+  PLATFORM_REVENUE // รายได้ขายบัตร/ค่าเช่า
+  PLATFORM_FEE // ค่าธรรมเนียม resale/service
+  PAYOUT_CLEARING // อนุมัติถอนแล้ว รอโอน
+  REFUND_CLEARING
+  PLATFORM_BANK // เงินสดในบัญชีธนาคารบริษัท
+  AGENT_TICKET_COST // ค่าบัตรที่ทีมงานจ่ายแพลตฟอร์มแล้ว รอเบิกจาก escrow
+}
+
+enum EntryDirection {
+  DEBIT
+  CREDIT
+}
+
+model LedgerAccount {
+  id            String            @id @default(cuid())
+  type          LedgerAccountType
+  ownerKey      String            @map("owner_key") // "PLATFORM" หรือ userId (ไม่ใช้ null เพื่อให้ unique ทำงาน)
+  userId        String?           @map("user_id")
+  balanceSatang BigInt            @default(0) @map("balance_satang") // cached, sign ตาม §6; verified by ledger-integrity job
+  version       Int               @default(0)
+  entries       LedgerEntry[]
+
+  @@unique([type, ownerKey])
+  @@map("ledger_accounts")
+}
+
+model LedgerTransaction {
+  id             String        @id @default(cuid())
+  kind           String // ORDER_PAID | RESALE_RELEASE | DEPOSIT_HOLD | DEPOSIT_RELEASE | REFUND | PAYOUT | ADJUSTMENT
+  referenceType  String        @map("reference_type")
+  referenceId    String        @map("reference_id")
+  idempotencyKey String        @unique @map("idempotency_key")
+  memo           String?
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  entries        LedgerEntry[]
+
+  @@index([referenceType, referenceId])
+  @@map("ledger_transactions")
+}
+
+model LedgerEntry {
+  id            String            @id @default(cuid())
+  transactionId String            @map("transaction_id")
+  accountId     String            @map("account_id")
+  direction     EntryDirection
+  amountSatang  BigInt            @map("amount_satang") // > 0 เสมอ
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  transaction   LedgerTransaction @relation(fields: [transactionId], references: [id])
+  account       LedgerAccount     @relation(fields: [accountId], references: [id])
+
+  @@index([accountId, createdAt])
+  @@map("ledger_entries")
+}
+
+model BankAccount {
+  id               String          @id @default(cuid())
+  userId           String          @map("user_id")
+  bankCode         String          @map("bank_code") // KBANK, SCB, BBL, KTB, BAY, TTB, GSB, ...
+  accountName      String          @map("account_name")
+  accountNumberEnc String          @map("account_number_enc")
+  accountLast4     String          @map("account_last4")
+  isDefault        Boolean         @default(false) @map("is_default")
+  verifiedAt       DateTime?       @map("verified_at") @db.Timestamptz(3) // ชื่อตรง KYC
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  user             User            @relation(fields: [userId], references: [id])
+  payouts          PayoutRequest[]
+
+  @@map("bank_accounts")
+}
+
+enum PayoutStatus {
+  REQUESTED
+  APPROVED
+  PROCESSING
+  PAID
+  REJECTED
+  FAILED
+}
+
+model PayoutRequest {
+  id             String       @id @default(cuid())
+  payoutNo       String       @unique @map("payout_no")
+  userId         String       @map("user_id")
+  bankAccountId  String       @map("bank_account_id")
+  amountSatang   Int          @map("amount_satang")
+  feeSatang      Int          @default(0) @map("fee_satang")
+  status         PayoutStatus @default(REQUESTED)
+  batchId        String?      @map("batch_id")
+  approvedById   String?      @map("approved_by_id")
+  paidById       String?      @map("paid_by_id") // ≠ approvedById
+  slipKey        String?      @map("slip_key")
+  failureReason  String?      @map("failure_reason")
+  idempotencyKey String       @unique @map("idempotency_key")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user           User         @relation(fields: [userId], references: [id])
+  bankAccount    BankAccount  @relation(fields: [bankAccountId], references: [id])
+  batch          PayoutBatch? @relation(fields: [batchId], references: [id])
+
+  @@index([status])
+  @@map("payout_requests")
+}
+
+model PayoutBatch {
+  id          String          @id @default(cuid())
+  createdById String          @map("created_by_id")
+  exportedAt  DateTime?       @map("exported_at") @db.Timestamptz(3)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  requests    PayoutRequest[]
+
+  @@map("payout_batches")
+}
+
+// ───────────────────────────── Platform ─────────────────────────────
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  type      String // template key e.g. order.paid
+  title     String
+  body      String
+  link      String?
+  data      Json?
+  readAt    DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  id       String  @id @default(cuid())
+  userId   String  @map("user_id")
+  category String // TRANSACTIONAL | REMINDER | MARKETING
+  channel  String // EMAIL | LINE | PUSH
+  enabled  Boolean
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category, channel])
+  @@map("notification_preferences")
+}
+
+model NotificationDelivery {
+  id             String   @id @default(cuid())
+  notificationId String?  @map("notification_id")
+  userId         String   @map("user_id")
+  channel        String
+  templateKey    String   @map("template_key")
+  status         String // QUEUED | SENT | FAILED
+  providerMsgId  String?  @map("provider_msg_id")
+  error          String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@map("notification_deliveries")
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("push_subscriptions")
+}
+
+model WishlistItem {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  targetType String   @map("target_type") // EVENT | RENTAL_PRODUCT
+  targetId   String   @map("target_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, targetType, targetId])
+  @@map("wishlist_items")
+}
+
+model Banner {
+  id             String    @id @default(cuid())
+  title          String
+  imageKey       String    @map("image_key")
+  imageMobileKey String?   @map("image_mobile_key")
+  linkUrl        String?   @map("link_url")
+  placement      String // HOME_HERO | HOME_STRIP | RENTAL_TOP
+  sortOrder      Int       @default(0) @map("sort_order")
+  startsAt       DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt         DateTime  @map("ends_at") @db.Timestamptz(3)
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@map("banners")
+}
+
+model ContentPage {
+  id          String    @id @default(cuid())
+  kind        String    @default("PAGE") // PAGE | LEGAL | CAMPAIGN
+  slug        String
+  locale      String    @default("th")
+  title       String
+  body        String // markdown
+  version     String
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([slug, locale, version])
+  @@map("content_pages")
+}
+
+model UserCoupon {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  couponId    String   @map("coupon_id")
+  collectedAt DateTime @default(now()) @map("collected_at") @db.Timestamptz(3)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coupon      Coupon   @relation(fields: [couponId], references: [id])
+
+  @@unique([userId, couponId])
+  @@map("user_coupons")
+}
+
+model SavedPaymentMethod {
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  provider      String
+  providerToken String   @map("provider_token") // customer/card token ของ gateway
+  brand         String
+  last4         String
+  expMonth      Int      @map("exp_month")
+  expYear       Int      @map("exp_year")
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("saved_payment_methods")
+}
+
+model Promotion {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  imageKey  String?  @map("image_key")
+  couponId  String?  @map("coupon_id")
+  linkUrl   String?  @map("link_url")
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime @map("ends_at") @db.Timestamptz(3)
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+
+  @@map("promotions")
+}
+
+model FaqArticle {
+  id          String   @id @default(cuid())
+  category    String
+  slug        String
+  locale      String   @default("th")
+  title       String
+  body        String // markdown
+  sortOrder   Int      @default(0) @map("sort_order")
+  isPublished Boolean  @default(true) @map("is_published")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([slug, locale])
+  @@map("faq_articles")
+}
+
+model NotificationTemplate {
+  key         String   @id // e.g. order.paid
+  category    String // TRANSACTIONAL | REMINDER | MARKETING
+  content     Json // { th: {title, body, emailHtml, lineFlex}, en: {...} }
+  updatedById String?  @map("updated_by_id")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("notification_templates")
+}
+
+model WalletAdjustment {
+  id             String    @id @default(cuid())
+  userId         String    @map("user_id")
+  amountSatang   Int       @map("amount_satang") // + เพิ่ม / - ลด
+  reason         String
+  status         String    @default("REQUESTED") // REQUESTED | APPROVED | REJECTED
+  makerAdminId   String    @map("maker_admin_id")
+  checkerAdminId String?   @map("checker_admin_id") // ≠ makerAdminId
+  ledgerTxId     String?   @map("ledger_tx_id")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  decidedAt      DateTime? @map("decided_at") @db.Timestamptz(3)
+
+  @@map("wallet_adjustments")
+}
+
+model SettlementImport {
+  id           String           @id @default(cuid())
+  provider     String
+  fileKey      String           @map("file_key")
+  periodDate   DateTime         @map("period_date") @db.Timestamptz(3)
+  importedById String           @map("imported_by_id")
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  lines        SettlementLine[]
+
+  @@map("settlement_imports")
+}
+
+model SettlementLine {
+  id               String           @id @default(cuid())
+  importId         String           @map("import_id")
+  providerChargeId String?          @map("provider_charge_id")
+  providerRefundId String?          @map("provider_refund_id")
+  grossSatang      Int              @map("gross_satang")
+  feeSatang        Int              @map("fee_satang")
+  netSatang        Int              @map("net_satang")
+  matchStatus      String           @map("match_status") // MATCHED | MISSING_IN_LEDGER | AMOUNT_MISMATCH | MISSING_IN_GATEWAY
+  paymentId        String?          @map("payment_id")
+  note             String?
+  import           SettlementImport @relation(fields: [importId], references: [id])
+
+  @@index([providerChargeId])
+  @@map("settlement_lines")
+}
+
+model ProcessedEvent {
+  consumer    String
+  eventId     String   @map("event_id")
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz(3)
+
+  @@id([consumer, eventId])
+  @@map("processed_events") // idempotency ของ outbox consumers
+}
+
+model IdempotencyRecord {
+  key          String   @id // `${userId}:${route}:${header}`
+  requestHash  String   @map("request_hash")
+  responseCode Int      @map("response_code")
+  responseBody Json     @map("response_body")
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("idempotency_records")
+}
+
+model OutboxEvent {
+  id          String    @id @default(cuid())
+  type        String
+  aggregateId String    @map("aggregate_id")
+  payload     Json
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
+  attempts    Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+}

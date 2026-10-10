@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: trion, POSTGRES_PASSWORD: trion, POSTGRES_DB: trionnext }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U trion -d trionnext" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      DATABASE_URL: postgresql://trion:trion@localhost:5432/trionnext?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: ci_jwt_secret_at_least_32_characters_long
+      DEV_LOGIN_ENABLED: 'true'
+      FIELD_ENCRYPTION_KEYS: k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      VAULT_ENCRYPTION_KEYS: v1:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # dotenv-cli อ่าน ../../.env ใน script — ใน CI ใช้ไฟล์ว่าง ค่าจริงมาจาก env ด้านบน
+      - run: touch .env
+      - run: pnpm --filter @trionnext/db migrate:deploy
+      - run: pnpm db:seed
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build

@@ -1,0 +1,95 @@
+/*
+ * Trion Next design tokens — "stage pass": ink + teal ป้ายเวที + แสงไฟ marquee สีอำพัน
+ * ใช้ผ่าน Tailwind v4 (@theme) และ CSS variables; dark mode ผ่าน prefers-color-scheme และ [data-theme]
+ */
+@theme {
+  --font-display: var(--font-bai), 'Bai Jamjuree', 'IBM Plex Sans Thai', system-ui, sans-serif;
+  --font-sans: var(--font-plex-thai), 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), 'IBM Plex Mono', ui-monospace, monospace;
+
+  --color-bg: var(--tn-bg);
+  --color-surface: var(--tn-surface);
+  --color-surface-2: var(--tn-surface-2);
+  --color-ink: var(--tn-ink);
+  --color-muted: var(--tn-muted);
+  --color-line: var(--tn-line);
+  --color-primary: var(--tn-primary);
+  --color-primary-ink: var(--tn-primary-ink);
+  --color-primary-soft: var(--tn-primary-soft);
+  --color-marquee: var(--tn-marquee);
+  --color-marquee-soft: var(--tn-marquee-soft);
+  --color-success: var(--tn-success);
+  --color-success-soft: var(--tn-success-soft);
+  --color-warning: var(--tn-warning);
+  --color-warning-soft: var(--tn-warning-soft);
+  --color-danger: var(--tn-danger);
+  --color-danger-soft: var(--tn-danger-soft);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+}
+
+:root {
+  --tn-bg: #f3f4f2;
+  --tn-surface: #ffffff;
+  --tn-surface-2: #e9ebe8;
+  --tn-ink: #12161c;
+  --tn-muted: #5c6670;
+  --tn-line: #d5d9d6;
+  --tn-primary: #0b5f6e;
+  --tn-primary-ink: #ffffff;
+  --tn-primary-soft: #dcecee;
+  --tn-marquee: #c98a00;
+  --tn-marquee-soft: #fbefcf;
+  --tn-success: #1f7a4a;
+  --tn-success-soft: #dff1e6;
+  --tn-warning: #a85d00;
+  --tn-warning-soft: #fcebd5;
+  --tn-danger: #b4232f;
+  --tn-danger-soft: #fbe3e5;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --tn-bg: #0d1116;
+    --tn-surface: #151b22;
+    --tn-surface-2: #1d252e;
+    --tn-ink: #e8ece9;
+    --tn-muted: #97a2ab;
+    --tn-line: #2a333d;
+    --tn-primary: #4fb5c4;
+    --tn-primary-ink: #06232a;
+    --tn-primary-soft: #12323a;
+    --tn-marquee: #f2b632;
+    --tn-marquee-soft: #3a2e10;
+    --tn-success: #5fcf8f;
+    --tn-success-soft: #13301f;
+    --tn-warning: #f0a750;
+    --tn-warning-soft: #3a2610;
+    --tn-danger: #f07a83;
+    --tn-danger-soft: #3b1619;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --tn-bg: #0d1116;
+  --tn-surface: #151b22;
+  --tn-surface-2: #1d252e;
+  --tn-ink: #e8ece9;
+  --tn-muted: #97a2ab;
+  --tn-line: #2a333d;
+  --tn-primary: #4fb5c4;
+  --tn-primary-ink: #06232a;
+  --tn-primary-soft: #12323a;
+  --tn-marquee: #f2b632;
+  --tn-marquee-soft: #3a2e10;
+  --tn-success: #5fcf8f;
+  --tn-success-soft: #13301f;
+  --tn-warning: #f0a750;
+  --tn-warning-soft: #3a2610;
+  --tn-danger: #f07a83;
+  --tn-danger-soft: #3b1619;
+  color-scheme: dark;
+}
