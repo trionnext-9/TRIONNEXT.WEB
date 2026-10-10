@@ -52,8 +52,20 @@ describe('API', () => {
         listingId: NEON,
         bookingMethod: 'COMPANY_ACCOUNT',
         preferences: [
-          { rank: 1, showtimeId: `${NEON}_st1`, zoneId: `${NEON}_z1`, quantity: 2, maxPricePerTicketSatang: 650_000 },
-          { rank: 2, showtimeId: `${NEON}_st2`, zoneId: `${NEON}_z2`, quantity: 2, maxPricePerTicketSatang: 450_000 },
+          {
+            rank: 1,
+            showtimeId: `${NEON}_st1`,
+            zoneId: `${NEON}_z1`,
+            quantity: 2,
+            maxPricePerTicketSatang: 650_000,
+          },
+          {
+            rank: 2,
+            showtimeId: `${NEON}_st2`,
+            zoneId: `${NEON}_z2`,
+            quantity: 2,
+            maxPricePerTicketSatang: 450_000,
+          },
         ],
       })
       .expect(200);
@@ -68,7 +80,15 @@ describe('API', () => {
       .send({
         listingId: NEON,
         bookingMethod: 'COMPANY_ACCOUNT',
-        preferences: [{ rank: 1, showtimeId: `${NEON}_st1`, zoneId: `${NEON}_z1`, quantity: 2, maxPricePerTicketSatang: 100 }],
+        preferences: [
+          {
+            rank: 1,
+            showtimeId: `${NEON}_st1`,
+            zoneId: `${NEON}_z1`,
+            quantity: 2,
+            maxPricePerTicketSatang: 100,
+          },
+        ],
       })
       .expect(400);
     expect(res.body.error.code).toBe('PREFERENCE_INVALID');
@@ -80,22 +100,39 @@ describe('API', () => {
       .send({
         listingId: 'lst_orbit',
         bookingMethod: 'COMPANY_ACCOUNT',
-        preferences: [{ rank: 1, showtimeId: 'lst_orbit_st1', zoneId: 'lst_orbit_z1', quantity: 1, maxPricePerTicketSatang: 520_000 }],
+        preferences: [
+          {
+            rank: 1,
+            showtimeId: 'lst_orbit_st1',
+            zoneId: 'lst_orbit_z1',
+            quantity: 1,
+            maxPricePerTicketSatang: 520_000,
+          },
+        ],
       })
       .expect(403);
     expect(res.body.error.code).toBe('REQUESTS_CLOSED');
   });
 
   it('validates the quote body', async () => {
-    const res = await request(app.getHttpServer()).post('/v1/agent/quote').send({ listingId: NEON }).expect(400);
+    const res = await request(app.getHttpServer())
+      .post('/v1/agent/quote')
+      .send({ listingId: NEON })
+      .expect(400);
     expect(res.body.error.code).toBe('VALIDATION_FAILED');
   });
 
   it('requires auth for /me/requests and only returns the owner’s requests', async () => {
     await request(app.getHttpServer()).get('/v1/me/requests').expect(401);
-    const login = await request(app.getHttpServer()).post('/v1/dev/login').send({ email: 'krit@example.com' }).expect(200);
+    const login = await request(app.getHttpServer())
+      .post('/v1/dev/login')
+      .send({ email: 'krit@example.com' })
+      .expect(200);
     const token = login.body.accessToken as string;
-    const mine = await request(app.getHttpServer()).get('/v1/me/requests').set('Authorization', `Bearer ${token}`).expect(200);
+    const mine = await request(app.getHttpServer())
+      .get('/v1/me/requests')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
     expect(mine.body.data.length).toBeGreaterThan(0);
     // คำขอของ mintra ต้องเปิดไม่ได้ (IDOR)
     const all = await request(app.getHttpServer())
@@ -107,17 +144,82 @@ describe('API', () => {
       .set('Authorization', `Bearer ${all.body.accessToken as string}`)
       .expect(200);
     const foreign = mintraReqs.body.data[0].requestNo as string;
-    await request(app.getHttpServer()).get(`/v1/me/requests/${foreign}`).set('Authorization', `Bearer ${token}`).expect(404);
+    await request(app.getHttpServer())
+      .get(`/v1/me/requests/${foreign}`)
+      .set('Authorization', `Bearer ${token}`)
+      .expect(404);
   });
 
   it('computes settlement for a FAILED request: ticket refunded, fee kept', async () => {
-    const login = await request(app.getHttpServer()).post('/v1/dev/login').send({ email: 'krit@example.com' }).expect(200);
+    const login = await request(app.getHttpServer())
+      .post('/v1/dev/login')
+      .send({ email: 'krit@example.com' })
+      .expect(200);
     const auth = { Authorization: `Bearer ${login.body.accessToken as string}` };
     const list = await request(app.getHttpServer()).get('/v1/me/requests').set(auth).expect(200);
     const failed = list.body.data.find((r: { status: string }) => r.status === 'FAILED');
-    const detail = await request(app.getHttpServer()).get(`/v1/me/requests/${failed.requestNo as string}`).set(auth).expect(200);
+    const detail = await request(app.getHttpServer())
+      .get(`/v1/me/requests/${failed.requestNo as string}`)
+      .set(auth)
+      .expect(200);
     expect(detail.body.settlement.kind).toBe('FAILED');
     expect(detail.body.settlement.refundSatang).toBe(detail.body.payment.paidTicketSatang);
     expect(detail.body.settlement.feeSatang).toBe(detail.body.payment.paidFeeSatang);
+  });
+});
+
+describe('Admin RBAC (dev demo login)', () => {
+  const login = async (email: string) =>
+    (await request(app.getHttpServer()).post('/v1/dev/admin-login').send({ email }).expect(200))
+      .body.accessToken as string;
+
+  it('lists seeded admins of every role', async () => {
+    const res = await request(app.getHttpServer()).get('/v1/dev/admins').expect(200);
+    const roles = res.body.data.flatMap((a: { roles: string[] }) => a.roles);
+    expect(roles).toEqual(
+      expect.arrayContaining(['SUPER_ADMIN', 'OPS', 'AGENT', 'FINANCE', 'CONTENT', 'SUPPORT']),
+    );
+    expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|totp/i);
+  });
+
+  it('returns the admin profile with roles', async () => {
+    const token = await login('ops@trionnext.local');
+    const res = await request(app.getHttpServer())
+      .get('/v1/admin/me')
+      .set('authorization', `Bearer ${token}`)
+      .expect(200);
+    expect(res.body.roles).toEqual(['OPS']);
+  });
+
+  it('enforces permissions on the server (Admins & Settings = SUPER_ADMIN only)', async () => {
+    const ops = await login('ops@trionnext.local');
+    const res = await request(app.getHttpServer())
+      .get('/v1/admin/settings')
+      .set('authorization', `Bearer ${ops}`)
+      .expect(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+    const sup = await login('super@trionnext.local');
+    await request(app.getHttpServer())
+      .get('/v1/admin/settings')
+      .set('authorization', `Bearer ${sup}`)
+      .expect(200);
+  });
+
+  it('does not accept customer and admin tokens across audiences', async () => {
+    const customer = (
+      await request(app.getHttpServer())
+        .post('/v1/dev/login')
+        .send({ email: 'krit@example.com' })
+        .expect(200)
+    ).body.accessToken;
+    await request(app.getHttpServer())
+      .get('/v1/admin/me')
+      .set('authorization', `Bearer ${customer}`)
+      .expect(401);
+    const admin = await login('agent@trionnext.local');
+    await request(app.getHttpServer())
+      .get('/v1/me')
+      .set('authorization', `Bearer ${admin}`)
+      .expect(401);
   });
 });

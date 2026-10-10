@@ -5,3 +5,4 @@ export * from './state-machines/index.js';
 export * from './settings/index.js';
 export * from './agent/pricing.js';
 export * from './schemas/agent.js';
+export * from './rbac/index.js';

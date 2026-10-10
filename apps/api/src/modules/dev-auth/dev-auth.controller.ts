@@ -5,7 +5,7 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
 import { ApiException } from '../../common/api-exception';
-import { signAccessToken } from '../../common/auth';
+import { signAccessToken, signAdminToken } from '../../common/auth';
 import { PrismaService } from '../../infra/prisma.service';
 
 class DevLoginDto extends createZodDto(z.object({ email: z.email() })) {}
@@ -33,8 +33,37 @@ export class DevAuthController {
   @Post('login')
   @HttpCode(200)
   async login(@Body() body: DevLoginDto) {
-    const user = await this.prisma.db.user.findFirst({ where: { email: body.email, status: 'ACTIVE' } });
+    const user = await this.prisma.db.user.findFirst({
+      where: { email: body.email, status: 'ACTIVE' },
+    });
     if (!user) throw new ApiException(ErrorCode.NOT_FOUND);
-    return { accessToken: await signAccessToken(user.id), user: { id: user.id, displayName: user.displayName } };
+    return {
+      accessToken: await signAccessToken(user.id),
+      user: { id: user.id, displayName: user.displayName },
+    };
+  }
+
+  /** ทีมงาน seed ทุก role สำหรับหน้า Demo Mode ของหลังบ้าน (ไม่คืน passwordHash / TOTP) */
+  @Get('admins')
+  async admins() {
+    const admins = await this.prisma.db.adminUser.findMany({
+      where: { isActive: true, email: { endsWith: '@trionnext.local' } },
+      select: { id: true, email: true, name: true, roles: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    return { data: admins };
+  }
+
+  @Post('admin-login')
+  @HttpCode(200)
+  async adminLogin(@Body() body: DevLoginDto) {
+    const admin = await this.prisma.db.adminUser.findFirst({
+      where: { email: body.email, isActive: true },
+    });
+    if (!admin) throw new ApiException(ErrorCode.NOT_FOUND);
+    return {
+      accessToken: await signAdminToken(admin.id),
+      admin: { id: admin.id, name: admin.name, roles: admin.roles },
+    };
   }
 }

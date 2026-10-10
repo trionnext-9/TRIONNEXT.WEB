@@ -8,3 +8,32 @@ body {
   color: var(--tn-ink);
   font-family: var(--font-sans);
 }
+
+/* ชุดสีเดียวกับหน้าเว็บลูกค้า: Primary #2563EB · Accent #EF4444 · Background #FFFFFF */
+:root {
+  --tn-bg: #ffffff;
+  --tn-surface: #ffffff;
+  --tn-surface-2: #f1f5f9;
+  --tn-line: #e2e8f0;
+  --tn-primary: #2563eb;
+  --tn-primary-ink: #ffffff;
+  --tn-primary-soft: #dbeafe;
+  --tn-marquee: #ef4444;
+  --tn-marquee-soft: #fee2e2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --tn-primary: #60a5fa;
+    --tn-primary-ink: #0b1a33;
+    --tn-primary-soft: #172a4d;
+    --tn-marquee: #f87171;
+    --tn-marquee-soft: #3b1619;
+  }
+}
+:root[data-theme='dark'] {
+  --tn-primary: #60a5fa;
+  --tn-primary-ink: #0b1a33;
+  --tn-primary-soft: #172a4d;
+  --tn-marquee: #f87171;
+  --tn-marquee-soft: #3b1619;
+}

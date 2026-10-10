@@ -27,12 +27,16 @@ export default async function LoginPage({
   setRequestLocale(locale);
   const { next = '/account/requests' } = await searchParams;
   const t = await getTranslations('login');
-  const users = await api<{ data: DevUser[] }>('/dev/users', { revalidate: false }).catch(() => null);
+  const users = await api<{ data: DevUser[] }>('/dev/users', { revalidate: false }).catch(
+    () => null,
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
       <h1 className="font-display text-3xl font-bold">{t('title')}</h1>
-      <p className="rounded-md border border-dashed border-marquee bg-marquee-soft p-3 text-sm">{t('devNotice')}</p>
+      <p className="rounded-md border border-dashed border-marquee bg-marquee-soft p-3 text-sm">
+        {t('devNotice')}
+      </p>
       {!users ? (
         <EmptyState title={t('disabled')} />
       ) : (
@@ -59,6 +63,20 @@ export default async function LoginPage({
           ))}
         </ul>
       )}
+      {users ? (
+        <a
+          href={`${process.env.ADMIN_URL ?? 'http://localhost:3001'}/login`}
+          className="flex min-h-14 items-center justify-between gap-3 rounded-lg border border-dashed border-primary/50 bg-primary-soft/50 px-4 py-3 hover:border-primary"
+        >
+          <span className="flex flex-col">
+            <span className="font-semibold text-primary">{t('staffTitle')}</span>
+            <span className="text-xs text-muted">{t('staffBody')}</span>
+          </span>
+          <span aria-hidden className="text-primary">
+            ↗
+          </span>
+        </a>
+      ) : null}
     </div>
   );
 }

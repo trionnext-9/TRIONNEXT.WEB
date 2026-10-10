@@ -8,6 +8,7 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { InfraModule } from './infra/infra.module';
 import { AccountModule } from './modules/account/account.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { AgentModule } from './modules/agent/agent.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { DevAuthModule } from './modules/dev-auth/dev-auth.module';
@@ -59,6 +60,7 @@ const devModules = (): DynamicModule[] =>
     CatalogModule,
     AgentModule,
     AccountModule,
+    AdminModule,
     ...devModules(),
   ],
   providers: [

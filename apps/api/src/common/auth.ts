@@ -3,10 +3,20 @@ import {
   createParamDecorator,
   type ExecutionContext,
   Injectable,
+  SetMetadata,
 } from '@nestjs/common';
-import { ErrorCode } from '@trionnext/shared';
+import { Reflector } from '@nestjs/core';
+import {
+  type AdminRoleName,
+  can,
+  ErrorCode,
+  isAdminRole,
+  type Permission,
+} from '@trionnext/shared';
 import { type Request } from 'express';
 import { errors, jwtVerify, SignJWT } from 'jose';
+
+import { PrismaService } from '../infra/prisma.service';
 
 import { ApiException } from './api-exception';
 
@@ -14,7 +24,14 @@ export interface AuthUser {
   id: string;
 }
 
-type AuthedRequest = Request & { user?: AuthUser };
+export interface AuthAdmin {
+  id: string;
+  name: string;
+  email: string;
+  roles: AdminRoleName[];
+}
+
+type AuthedRequest = Request & { user?: AuthUser; admin?: AuthAdmin };
 
 const secret = () => {
   const s = process.env.JWT_SECRET;
@@ -59,4 +76,70 @@ export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionConte
   const user = ctx.switchToHttp().getRequest<AuthedRequest>().user;
   if (!user) throw new ApiException(ErrorCode.UNAUTHENTICATED);
   return user;
+});
+
+// ───────── Admin (หลังบ้าน) ─────────
+
+/**
+ * Access token สำหรับทีมงาน (aud = admin) — แยก audience จากลูกค้า token ข้ามฝั่งใช้แทนกันไม่ได้
+ * role ไม่อยู่ใน token: guard อ่านจาก DB ทุก request เพื่อให้ถอดสิทธิ์/ปิดบัญชีมีผลทันที
+ * อายุ 30 นาที ตาม idle timeout ใน docs/06 §3 (prompt 03 จะเพิ่ม session 8 ชม. + TOTP)
+ */
+export async function signAdminToken(adminId: string): Promise<string> {
+  const ttl = Number(process.env.ADMIN_ACCESS_TTL_SECONDS ?? 1800);
+  return new SignJWT({})
+    .setProtectedHeader({ alg: 'HS256' })
+    .setSubject(adminId)
+    .setAudience('admin')
+    .setIssuedAt()
+    .setExpirationTime(`${ttl}s`)
+    .sign(secret());
+}
+
+const PERMISSION_KEY = 'tn:permission';
+
+/** กำหนดสิทธิ์ที่ endpoint ต้องการ (ตาราง RBAC ใน @trionnext/shared) — ใช้คู่กับ AdminAuthGuard */
+export const RequirePermission = (permission: Permission) =>
+  SetMetadata(PERMISSION_KEY, permission);
+
+@Injectable()
+export class AdminAuthGuard implements CanActivate {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reflector: Reflector,
+  ) {}
+
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    const req = ctx.switchToHttp().getRequest<AuthedRequest>();
+    const header = req.headers.authorization;
+    if (!header?.startsWith('Bearer ')) throw new ApiException(ErrorCode.UNAUTHENTICATED);
+    let adminId: string;
+    try {
+      const { payload } = await jwtVerify(header.slice(7), secret(), { audience: 'admin' });
+      if (!payload.sub) throw new ApiException(ErrorCode.UNAUTHENTICATED);
+      adminId = payload.sub;
+    } catch (err) {
+      if (err instanceof errors.JWTExpired) throw new ApiException(ErrorCode.TOKEN_EXPIRED);
+      throw new ApiException(ErrorCode.UNAUTHENTICATED);
+    }
+    const admin = await this.prisma.db.adminUser.findFirst({
+      where: { id: adminId, isActive: true },
+      select: { id: true, name: true, email: true, roles: true },
+    });
+    if (!admin) throw new ApiException(ErrorCode.UNAUTHENTICATED);
+    const roles = admin.roles.filter(isAdminRole);
+    const needed = this.reflector.getAllAndOverride<Permission | undefined>(PERMISSION_KEY, [
+      ctx.getHandler(),
+      ctx.getClass(),
+    ]);
+    if (needed && !can(roles, needed)) throw new ApiException(ErrorCode.FORBIDDEN);
+    req.admin = { ...admin, roles };
+    return true;
+  }
+}
+
+export const CurrentAdmin = createParamDecorator((_: unknown, ctx: ExecutionContext): AuthAdmin => {
+  const admin = ctx.switchToHttp().getRequest<AuthedRequest>().admin;
+  if (!admin) throw new ApiException(ErrorCode.UNAUTHENTICATED);
+  return admin;
 });
