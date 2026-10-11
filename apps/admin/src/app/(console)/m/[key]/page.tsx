@@ -32,7 +32,7 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
           href="/"
           className="inline-flex min-h-11 w-fit items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-ink hover:bg-primary/90"
         >
-          กลับหน้าภาพรวม
+          กลับหน้าหลักหลังบ้าน
         </Link>
       </div>
     );

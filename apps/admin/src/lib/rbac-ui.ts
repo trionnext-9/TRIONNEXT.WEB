@@ -4,7 +4,6 @@ import {
   type AdminRoleName,
   accessOf,
   type Permission,
-  roleAccess,
 } from '@trionnext/shared';
 
 /** ข้อความแสดงผลของ RBAC (ตารางสิทธิ์จริงอยู่ใน @trionnext/shared) */
@@ -65,22 +64,26 @@ export interface AdminModule {
   group: string;
   /** เห็นเมนูถ้ามีสิทธิ์อย่างน้อยหนึ่งข้อ */
   perms: Permission[];
+  /** สิทธิ์แบบจำกัดที่ "ไม่ครอบคลุม" เมนูนี้ เช่น Content (เฉพาะแคตตาล็อก) ไม่เห็นเมนูการจองเช่า */
+  hideFor?: AccessScope[];
   prompt: string;
 }
 
+/** เมนูหลังบ้านตาม docs/01-sitemap.md §B — สิทธิ์ตามตาราง RBAC ใน @trionnext/shared (docs/06 §4) */
 export const MODULES: AdminModule[] = [
+  // งานกดบัตร
   {
     key: 'requests',
     label: 'คำขอฝากกด',
-    desc: 'ดูคำขอ เงื่อนไข 1–4 ตอบข้อความ เสนอทางเลือก',
+    desc: 'ทุกคำขอ + filter สถานะ/งาน, เสนอราคาคำขอ Custom, แชตกับลูกค้า, timeline',
     group: 'งานกดบัตร',
     perms: ['requests'],
     prompt: '06, 08',
   },
   {
-    key: 'planner',
+    key: 'onsale',
     label: 'On-sale Planner',
-    desc: 'มอบหมายคำขอให้ Agent และเลือกบัญชีที่ใช้กด',
+    desc: 'ปฏิทินเปิดขาย มอบหมายคำขอให้ทีมงาน + บัญชีที่ใช้กด ตรวจความพร้อม',
     group: 'งานกดบัตร',
     perms: ['planner'],
     prompt: '08',
@@ -88,7 +91,7 @@ export const MODULES: AdminModule[] = [
   {
     key: 'agent-console',
     label: 'Agent Console',
-    desc: 'หน้าทำงานวันเปิดขาย: เปิด credential, บันทึกผล',
+    desc: 'หน้าทำงานวันเปิดขาย: เงื่อนไข 1–4, เปิด credential (มีเวลาจำกัด), บันทึกผล + หลักฐาน',
     group: 'งานกดบัตร',
     perms: ['agentConsole'],
     prompt: '08',
@@ -96,7 +99,7 @@ export const MODULES: AdminModule[] = [
   {
     key: 'result-review',
     label: 'ตรวจผลการกดบัตร',
-    desc: 'Supervisor ตรวจผลก่อนตัด escrow (ผู้ทำ ≠ ผู้ตรวจ)',
+    desc: 'Supervisor ตรวจราคา/หลักฐานก่อนตัด escrow + คืนส่วนต่าง (ผู้ทำ ≠ ผู้ตรวจ)',
     group: 'งานกดบัตร',
     perms: ['resultReview'],
     prompt: '08',
@@ -104,7 +107,7 @@ export const MODULES: AdminModule[] = [
   {
     key: 'booking-accounts',
     label: 'บัญชีที่ใช้กด',
-    desc: 'บัญชีแพลตฟอร์มของบริษัท เก็บใน Vault',
+    desc: 'บัญชีบริษัทบนแต่ละแพลตฟอร์ม (เข้ารหัส) จำนวนงานต่อบัญชี',
     group: 'งานกดบัตร',
     perms: ['bookingAccounts'],
     prompt: '06, 08',
@@ -112,23 +115,40 @@ export const MODULES: AdminModule[] = [
   {
     key: 'deliveries',
     label: 'ส่งมอบบัตร',
-    desc: 'ติดตามการโอน/ส่งบัตรให้ลูกค้า',
+    desc: 'โอน / ส่งไฟล์ / จัดส่งบัตรกระดาษ (tracking) จนลูกค้ายืนยัน',
     group: 'งานกดบัตร',
     perms: ['deliveries'],
     prompt: '08',
   },
   {
-    key: 'listings',
-    label: 'งานและแพลตฟอร์ม',
-    desc: 'ลงงาน รอบ โซน ราคา จำนวนรับ เวลาปิดรับ',
+    key: 'tickets',
+    label: 'บัตรทั้งหมด',
+    desc: 'บัตรที่กดได้ทั้งหมด สถานะส่งมอบ ผู้ถือ',
+    group: 'งานกดบัตร',
+    perms: ['tickets'],
+    prompt: '08',
+  },
+  {
+    key: 'events',
+    label: 'งาน (Listings)',
+    desc: 'งานที่เปิดรับฝากกด: รอบ โซน/ราคา จำนวนรับ เวลาปิดรับ ค่าบริการ',
     group: 'งานกดบัตร',
     perms: ['listings'],
     prompt: '04',
   },
   {
+    key: 'platforms',
+    label: 'แพลตฟอร์มต้นทาง',
+    desc: 'วิธีกดที่อนุญาต วิธีส่งมอบ โอนบัตรได้ไหม ข้อจำกัด',
+    group: 'งานกดบัตร',
+    perms: ['listings'],
+    prompt: '04',
+  },
+  // ลูกค้า
+  {
     key: 'users',
     label: 'ผู้ใช้',
-    desc: 'ข้อมูลลูกค้า ระงับบัญชี',
+    desc: 'ค้นหา ดู order/rental/resale ระงับบัญชี',
     group: 'ลูกค้า',
     perms: ['users'],
     prompt: '03',
@@ -136,33 +156,80 @@ export const MODULES: AdminModule[] = [
   {
     key: 'kyc',
     label: 'ตรวจ KYC',
-    desc: 'ตรวจเอกสารยืนยันตัวตน (signed URL ≤ 5 นาที)',
+    desc: 'คิวตรวจบัตรประชาชน + เซลฟี่ (signed URL ≤ 5 นาที)',
     group: 'ลูกค้า',
     perms: ['kyc'],
     prompt: '03',
   },
+  // เช่ากล้อง
   {
-    key: 'rentals',
-    label: 'เช่ากล้อง',
-    desc: 'แคตตาล็อก การจอง รับ-คืน ตรวจสภาพ',
-    group: 'เช่า & ฝากขาย',
+    key: 'rental-products',
+    label: 'แคตตาล็อกกล้อง',
+    desc: 'รุ่น ราคาตามช่วงวัน มัดจำ รูป',
+    group: 'เช่ากล้อง',
     perms: ['rentals'],
     prompt: '11',
   },
   {
-    key: 'resale',
-    label: 'ฝากขาย & ข้อพิพาท',
-    desc: 'ตรวจบัตรฝากขาย จัดการข้อพิพาท',
-    group: 'เช่า & ฝากขาย',
+    key: 'rental-units',
+    label: 'เครื่องในสต็อก',
+    desc: 'serial สภาพ สาขา สถานะ (ว่าง/ซ่อม/ปลดระวาง)',
+    group: 'เช่ากล้อง',
+    perms: ['rentals'],
+    hideFor: ['CATALOG_ONLY'],
+    prompt: '11',
+  },
+  {
+    key: 'rental-bookings',
+    label: 'การจองเช่า & ตรวจสภาพ',
+    desc: 'ปฏิทินรับ-คืน assign เครื่อง check-out/check-in inspection',
+    group: 'เช่ากล้อง',
+    perms: ['rentals'],
+    hideFor: ['CATALOG_ONLY'],
+    prompt: '11',
+  },
+  // ฝากขาย
+  {
+    key: 'resale-listings',
+    label: 'รายการฝากขาย',
+    desc: 'ดูทุก listing ซ่อน ยกเลิก',
+    group: 'ฝากขาย',
     perms: ['resale'],
+    hideFor: ['DISPUTES_ONLY'],
     prompt: '13',
   },
   {
+    key: 'resale-review',
+    label: 'ตรวจบัตรฝากขาย',
+    desc: 'คิวตรวจหลักฐาน → approve/reject',
+    group: 'ฝากขาย',
+    perms: ['resale'],
+    hideFor: ['DISPUTES_ONLY'],
+    prompt: '13',
+  },
+  {
+    key: 'disputes',
+    label: 'ข้อพิพาท',
+    desc: 'ข้อพิพาทกดแทน/resale/rental หลักฐานสองฝ่าย ตัดสิน',
+    group: 'ฝากขาย',
+    perms: ['resale'],
+    prompt: '13',
+  },
+  // การเงิน
+  {
     key: 'orders',
     label: 'ออเดอร์',
-    desc: 'ออเดอร์และการชำระเงินทั้งหมด',
+    desc: 'ค้น order ดู timeline',
     group: 'การเงิน',
     perms: ['orders'],
+    prompt: '07',
+  },
+  {
+    key: 'payments',
+    label: 'การชำระเงิน',
+    desc: 'สถานะ payment, raw webhook events, retry',
+    group: 'การเงิน',
+    perms: ['finance'],
     prompt: '07',
   },
   {
@@ -174,9 +241,25 @@ export const MODULES: AdminModule[] = [
     prompt: '08, 12',
   },
   {
-    key: 'finance',
-    label: 'Payout & กระทบยอด',
-    desc: 'จ่ายเงินผู้ขาย ปรับยอด Wallet กระทบยอด',
+    key: 'payouts',
+    label: 'Payout',
+    desc: 'อนุมัติเป็น batch export ไฟล์โอน upload สลิป',
+    group: 'การเงิน',
+    perms: ['finance'],
+    prompt: '12',
+  },
+  {
+    key: 'reconciliation',
+    label: 'กระทบยอด',
+    desc: 'เทียบ settlement report จาก gateway กับ ledger รายวัน',
+    group: 'การเงิน',
+    perms: ['finance'],
+    prompt: '12',
+  },
+  {
+    key: 'adjustments',
+    label: 'ปรับยอด Wallet',
+    desc: 'ปรับยอดพร้อมเหตุผล (Maker–Checker)',
     group: 'การเงิน',
     perms: ['finance'],
     prompt: '12',
@@ -184,23 +267,51 @@ export const MODULES: AdminModule[] = [
   {
     key: 'reports',
     label: 'รายงาน',
-    desc: 'รายงานปฏิบัติการและการเงิน',
+    desc: 'อัตราสำเร็จการกดแทน รายได้ค่าบริการ rental utilization resale GMV export CSV',
     group: 'การเงิน',
     perms: ['reports'],
     prompt: '14',
   },
+  // เนื้อหา & การตลาด
   {
-    key: 'content',
-    label: 'คูปอง & เนื้อหา',
-    desc: 'คูปอง Banner FAQ เทมเพลตข้อความ',
-    group: 'เนื้อหา',
+    key: 'coupons',
+    label: 'คูปอง & โปรโมชั่น',
+    desc: 'เงื่อนไข: ประเภทสินค้า ขั้นต่ำ จำนวน ต่อผู้ใช้ ช่วงเวลา',
+    group: 'เนื้อหา & การตลาด',
     perms: ['content'],
     prompt: '05',
   },
   {
+    key: 'notifications',
+    label: 'แจ้งเตือน & Broadcast',
+    desc: 'แก้ template ส่ง broadcast (เฉพาะผู้ยินยอมรับข่าวสาร)',
+    group: 'เนื้อหา & การตลาด',
+    perms: ['content'],
+    hideFor: ['COUPONS_ONLY'],
+    prompt: '10',
+  },
+  {
+    key: 'content',
+    label: 'Banner & หน้าเนื้อหา',
+    desc: 'banner ตั้งเวลาแสดง หน้า legal (มี version) FAQ',
+    group: 'เนื้อหา & การตลาด',
+    perms: ['content'],
+    hideFor: ['COUPONS_ONLY'],
+    prompt: '05',
+  },
+  // ระบบ
+  {
     key: 'admins',
-    label: 'ทีมงาน & ตั้งค่า',
-    desc: 'เพิ่มทีมงาน กำหนด role ตั้งค่าระบบ',
+    label: 'ทีมงาน & Role',
+    desc: 'เชิญทีมงาน กำหนด role',
+    group: 'ระบบ',
+    perms: ['adminsSettings'],
+    prompt: '03',
+  },
+  {
+    key: 'settings',
+    label: 'ตั้งค่าระบบ',
+    desc: 'ค่าบริการ เพดานราคา resale เวลาต่างๆ maintenance mode payment provider',
     group: 'ระบบ',
     perms: ['adminsSettings'],
     prompt: '03',
@@ -208,7 +319,7 @@ export const MODULES: AdminModule[] = [
   {
     key: 'audit-log',
     label: 'Audit log',
-    desc: 'บันทึกทุกการกระทำของทีมงาน (append-only)',
+    desc: 'ค้นตาม actor/entity/ช่วงเวลา อ่านอย่างเดียว',
     group: 'ระบบ',
     perms: ['auditLog'],
     prompt: '03',
@@ -222,7 +333,14 @@ export function moduleAccess(
   roles: readonly AdminRoleName[],
   m: AdminModule,
 ): { level: Access['level']; notes: string[] } {
-  const list = m.perms.map((p) => ({ p, a: accessOf(roles, p) }));
+  // สิทธิ์แบบจำกัดที่ไม่ครอบคลุมเมนูนี้ (hideFor) นับเป็นไม่มีสิทธิ์
+  const list = m.perms.map((p) => {
+    const a = accessOf(roles, p);
+    return {
+      p,
+      a: a.level === 'limited' && m.hideFor?.includes(a.scope) ? ({ level: 'none' } as Access) : a,
+    };
+  });
   const level = list.reduce<Access['level']>(
     (best, { a }) => (RANK[a.level] > RANK[best] ? a.level : best),
     'none',
@@ -242,8 +360,8 @@ export function moduleAccessForRole(role: AdminRoleName, m: AdminModule) {
 
 /** role ที่เปิดเมนูนี้ได้ (ใช้ในหน้าไม่มีสิทธิ์) */
 export function rolesFor(m: AdminModule): AdminRoleName[] {
-  return (['SUPER_ADMIN', 'OPS', 'AGENT', 'FINANCE', 'CONTENT', 'SUPPORT'] as const).filter((r) =>
-    m.perms.some((p) => roleAccess(r, p).level !== 'none'),
+  return (['SUPER_ADMIN', 'OPS', 'AGENT', 'FINANCE', 'CONTENT', 'SUPPORT'] as const).filter(
+    (r) => moduleAccess([r], m).level !== 'none',
   );
 }
 

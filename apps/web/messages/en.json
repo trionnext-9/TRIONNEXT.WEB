@@ -24,7 +24,8 @@
     "guideSell": "How to resell tickets",
     "guideSellHint": "Can't go? Resell safely",
     "guideRent": "How to rent a camera",
-    "guideRentHint": "Book, pick up and return gear"
+    "guideRentHint": "Book, pick up and return gear",
+    "backOffice": "Go to back office"
   },
   "footer": {
     "tagline": "We don't sell tickets. Our team books them for you on the organizer's platform.",
@@ -353,13 +354,31 @@
   },
   "login": {
     "title": "Log in",
-    "devNotice": "Development mode: pick a test user to log in. Email, Google and LINE login arrive in Prompt 02.",
-    "as": "Continue as {name}",
+    "devNotice": "Demo Mode: pick a role to sign in instantly, no password needed. Email, Google and LINE sign-in arrive in Prompt 02.",
     "kyc": "Identity verified",
-    "noKyc": "Not verified",
     "disabled": "Login isn't enabled in this environment",
-    "staffTitle": "Try the back office by role (Demo Mode)",
-    "staffBody": "Super Admin · OPS · Agent · Finance · Content · Support"
+    "rolesTitle": "Pick a role",
+    "backOffice": "Back office",
+    "website": "Website",
+    "loginAs": "Sign in as {role}",
+    "role": {
+      "CUSTOMER": "Customer",
+      "SUPER_ADMIN": "Super Admin",
+      "OPS": "OPS",
+      "AGENT": "Agent",
+      "FINANCE": "Finance",
+      "CONTENT": "Content",
+      "SUPPORT": "Support"
+    },
+    "roleSummary": {
+      "CUSTOMER": "Book tickets, rent cameras, buy and resell tickets, see my requests and tickets (this account is verified).",
+      "SUPER_ADMIN": "Every permission, including staff and system settings, except approving their own work.",
+      "OPS": "Operations: KYC review, listings, assigning requests, reviewing booking results, rentals, resale.",
+      "AGENT": "Booking agent: works only on assigned requests through the Agent Console.",
+      "FINANCE": "Finance: refund approval, seller payouts, adjustments, reconciliation, reports, audit log.",
+      "CONTENT": "Content: listings (except capacity/cancel), camera catalog, coupons, banners, FAQ.",
+      "SUPPORT": "Customer support: requests and orders, messages, refund requests, disputes."
+    }
   },
   "guide": {
     "title": "How it works",
@@ -380,5 +399,88 @@
     "rentCancelTitle": "Cancelling a rental",
     "rentCancelBody": "72+ hours before pick-up: 100% of rent back · 24–72 hours: 50% · under 24 hours: no rent refund. The deposit is always refunded in full.",
     "moreHelp": "Still have questions? See the FAQ in"
+  },
+  "accountMenu": {
+    "groups": {
+      "services": "My services",
+      "money": "Money",
+      "follow": "Following",
+      "account": "Account"
+    },
+    "kycRequired": "KYC needed",
+    "kycDone": "Verified",
+    "soon": "Soon",
+    "hello": "Hi {name}",
+    "overviewLead": "Manage all your services from here.",
+    "comingTitle": "This page is coming",
+    "comingBody": "It opens in Prompt {prompt} of the roadmap. Meanwhile, use the side menu for the rest of your account.",
+    "backOverview": "Back to overview",
+    "open": "Open",
+    "items": {
+      "home": {
+        "label": "Home",
+        "desc": "Back to the Trion Next home page"
+      },
+      "requests": {
+        "label": "My requests",
+        "desc": "Status: waiting for sale day / booking / got tickets / unsuccessful"
+      },
+      "tickets": {
+        "label": "My tickets",
+        "desc": "Tickets you got through Trion Next, with a resell button"
+      },
+      "rentals": {
+        "label": "My rentals",
+        "desc": "Camera bookings, pick-up and return status, extensions, history"
+      },
+      "resales": {
+        "label": "My resales",
+        "desc": "Tickets you listed, sale status, delivery, sales history"
+      },
+      "orders": {
+        "label": "Orders & receipts",
+        "desc": "Payment history, PDF receipts, tax invoices, refund status"
+      },
+      "wallet": {
+        "label": "Wallet",
+        "desc": "Available / pending / held balance, transactions, withdrawals"
+      },
+      "coupons": {
+        "label": "My coupons",
+        "desc": "Saved, used and expired coupons"
+      },
+      "payment-methods": {
+        "label": "Payment methods",
+        "desc": "Cards saved with the payment gateway (brand and last 4 only)"
+      },
+      "bank-accounts": {
+        "label": "Bank accounts",
+        "desc": "Where resale earnings are paid; the name must match your KYC"
+      },
+      "notifications": {
+        "label": "Notifications",
+        "desc": "Inbox and which channels you want"
+      },
+      "wishlist": {
+        "label": "Following",
+        "desc": "Shows and cameras you follow, with alerts when they open or free up"
+      },
+      "profile": {
+        "label": "Profile",
+        "desc": "Name, email, phone"
+      },
+      "verify": {
+        "label": "Identity check (KYC)",
+        "desc": "Required before your first rental and before reselling"
+      },
+      "addresses": {
+        "label": "Addresses",
+        "desc": "For camera delivery and tax invoices"
+      },
+      "settings": {
+        "label": "Settings",
+        "desc": "Language, password, Google/LINE sign-in, devices, privacy (PDPA)"
+      }
+    }
   }
 }

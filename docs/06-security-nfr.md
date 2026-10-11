@@ -48,6 +48,7 @@
 | Result review (checker) | ✓ | – | – | – | – |
 | Booking accounts (secret) | สร้าง/แก้ (อ่าน secret ไม่ได้) | ใช้ผ่าน console เท่านั้น | – | – | – |
 | Deliveries | ✓ | ✓ | – | – | ✓ (ดู) |
+| Tickets (บัตรทั้งหมด) | ✓ | – | – | – | ✓ (ดู) |
 | Rental catalog / ops | ✓ | – | – | ✓ (catalog) | – |
 | Resale verify / Disputes | ✓ | – | – | – | ✓ (disputes) |
 | Orders view | ✓ | – | ✓ | – | ✓ |

@@ -46,7 +46,8 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
             aria-label="เมนูหลังบ้าน"
             className="flex gap-1 overflow-x-auto px-2 pb-3 md:flex-col md:overflow-visible md:px-3"
           >
-            <SideLink href="/">ภาพรวม</SideLink>
+            {/* เมนูแรกพาไปหน้าแรกของเว็บลูกค้า; หน้าหลักของหลังบ้านเข้าได้จากโลโก้ด้านบน */}
+            <SideLink href={process.env.WEB_URL ?? 'http://localhost:3002'}>หน้าแรก</SideLink>
             {Object.entries(groups).map(([group, mods]) => (
               <div key={group} className="contents md:flex md:flex-col md:gap-1">
                 <span className="hidden px-3 pb-1 pt-4 text-xs font-semibold text-muted md:block">

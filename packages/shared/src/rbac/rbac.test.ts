@@ -49,4 +49,10 @@ describe('rbac (docs/06 §4)', () => {
     });
     expect(accessOf([], 'dashboard')).toEqual({ level: 'none' });
   });
+
+  it('บัตรทั้งหมด (Tickets): OPS แก้ได้, SUPPORT ดูอย่างเดียว, role อื่นไม่เห็น', () => {
+    expect(ADMIN_ROLES.filter((r) => can([r], 'tickets'))).toEqual(['SUPER_ADMIN', 'OPS', 'SUPPORT']);
+    expect(accessOf(['OPS'], 'tickets')).toEqual({ level: 'full' });
+    expect(accessOf(['SUPPORT'], 'tickets')).toEqual({ level: 'limited', scope: 'VIEW_ONLY' });
+  });
 });
