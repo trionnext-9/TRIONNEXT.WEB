@@ -133,7 +133,7 @@ Filter ที่รองรับ: `priceMin`, `priceMax`, `dateFrom`, `dateTo`
 
 ---
 
-## B. Admin (`apps/admin`, domain `admin.trionnext.com`)
+## B. Admin (`apps/admin`, ใช้โดเมนเดียวกับเว็บที่ `/admin` — Next.js Multi-Zones; แยกเป็น `admin.trionnext.com` ได้ด้วยการตั้ง env)
 
 Roles: `SUPER_ADMIN`, `OPS`, `AGENT`, `FINANCE`, `CONTENT`, `SUPPORT` — **ตารางสิทธิ์ที่ถูกต้องที่สุดอยู่ใน `06-security-nfr.md` §4** (คอลัมน์ Roles ด้านล่างเป็นสรุป)
 
@@ -151,7 +151,7 @@ Roles: `SUPER_ADMIN`, `OPS`, `AGENT`, `FINANCE`, `CONTENT`, `SUPPORT` — **ต�
 | Result Review | `/requests/review` | OPS | ✚ | Supervisor ตรวจผลการกด (ราคา/หลักฐาน) ก่อนตัด escrow + คืนส่วนต่าง |
 | Booking Accounts | `/booking-accounts` | OPS (SUPER) | ✚ | บัญชีบริษัทบนแต่ละแพลตฟอร์ม (เข้ารหัส), จำนวนงานต่อบัญชี |
 | Deliveries | `/deliveries` | OPS | ✚ | งานส่งมอบบัตร: โอน / ส่งไฟล์ / จัดส่งบัตรกระดาษ (tracking) |
-| Manage Tickets | `/tickets` | OPS, SUPPORT | | บัตรที่กดได้ทั้งหมด, สถานะส่งมอบ, ผู้ถือ |
+| Manage Tickets | `/tickets` | OPS, SUPPORT (ดูอย่างเดียว) | | บัตรที่กดได้ทั้งหมด, สถานะส่งมอบ, ผู้ถือ |
 | Manage Camera (Catalog) | `/rental/products`, `/rental/products/[id]` | OPS, CONTENT | | รุ่น, ราคาตามช่วงวัน, มัดจำ, รูป |
 | Rental Units (Inventory) | `/rental/units` | OPS | ✚ | serial, สภาพ, สาขา, สถานะ (available/maintenance/retired) |
 | Manage Rentals | `/rental/bookings`, `/rental/bookings/[id]` | OPS | | ปฏิทินรับ-คืน, assign unit, check-out/check-in |

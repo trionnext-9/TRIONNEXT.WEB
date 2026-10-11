@@ -31,7 +31,7 @@ trionnext/
 │  │  ├─ app/sell/         # flow ฝากขาย
 │  │  ├─ components/ lib/ hooks/ messages/(th,en)
 │  │  └─ public/manifest.webmanifest, sw.ts (Serwist)
-│  ├─ admin/               # Next.js — หลังบ้าน (port 3001)
+│  ├─ admin/               # Next.js — หลังบ้าน (basePath /admin; รันภายใน port 3001, ผู้ใช้เข้าผ่านโดเมนเว็บ /admin แบบ Multi-Zones)
 │  ├─ api/                 # NestJS (port 4000)
 │  │  └─ src/
 │  │     ├─ main.ts, app.module.ts

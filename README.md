@@ -53,7 +53,7 @@ cp .env.example .env            # แล้วสร้าง FIELD/VAULT_ENCRYP
 docker compose --env-file .env -f infra/docker-compose.yml up -d
 pnpm install
 pnpm db:deploy && pnpm db:seed  # หรือ pnpm db:migrate ตอนแก้ schema
-pnpm dev                        # web :3000 · admin :3001 · api :4000 (/v1/docs) · worker
+pnpm dev                        # เปิดเว็บที่ :3000 (หลังบ้านที่ :3000/admin) · api :4000 (/v1/docs) · worker — admin รันภายในที่ :3001 แล้วเว็บส่งต่อ /admin ให้
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 

@@ -4,7 +4,10 @@ import { Logger } from 'nestjs-pino';
 import { cleanupOpenApiDoc } from 'nestjs-zod';
 
 /** ตั้งค่าที่ใช้ร่วมกันระหว่าง main.ts และ integration test */
-export function configureApp(app: INestApplication, opts: { swagger?: boolean; logger?: boolean } = {}) {
+export function configureApp(
+  app: INestApplication,
+  opts: { swagger?: boolean; logger?: boolean } = {},
+) {
   if (opts.logger !== false) app.useLogger(app.get(Logger));
   app.setGlobalPrefix('v1', {
     exclude: [
@@ -13,7 +16,15 @@ export function configureApp(app: INestApplication, opts: { swagger?: boolean; l
     ],
   });
   app.enableCors({
-    origin: [process.env.WEB_URL ?? 'http://localhost:3000', process.env.ADMIN_URL ?? 'http://localhost:3001'],
+    // origin เท่านั้น (ADMIN_URL อาจมี path เช่น /admin เมื่อหลังบ้านอยู่โดเมนเดียวกับหน้าเว็บ)
+    origin: [
+      ...new Set(
+        [
+          process.env.WEB_URL ?? 'http://localhost:3000',
+          process.env.ADMIN_URL ?? 'http://localhost:3001',
+        ].map((u) => new URL(u).origin),
+      ),
+    ],
     credentials: true,
   });
   if (opts.swagger !== false) {

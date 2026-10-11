@@ -6,6 +6,14 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 const config: NextConfig = {
   transpilePackages: ['@trionnext/ui'],
   poweredByHeader: false,
+  // หลังบ้านใช้พอร์ต/โดเมนเดียวกับหน้าเว็บ: /admin/* ส่งต่อไปแอป apps/admin (Next.js Multi-Zones)
+  async rewrites() {
+    const admin = process.env.ADMIN_INTERNAL_URL ?? 'http://localhost:3001';
+    return [
+      { source: '/admin', destination: `${admin}/admin` },
+      { source: '/admin/:path+', destination: `${admin}/admin/:path+` },
+    ];
+  },
   async headers() {
     return [
       {

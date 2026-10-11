@@ -20,5 +20,6 @@ export default function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: '/((?!api|_next|_vercel|.*\\..*).*)',
+  // /admin/* เป็นของแอปหลังบ้าน (rewrite ใน next.config) — ไม่ผ่าน next-intl
+  matcher: '/((?!api|admin|_next|_vercel|.*\\..*).*)',
 };
