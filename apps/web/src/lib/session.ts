@@ -6,6 +6,14 @@ import { api, ApiError } from './api';
 import { type Me } from './types';
 
 export const SESSION_COOKIE = 'tn_at';
+/** cookie ของหลังบ้าน (apps/admin) — อ่านได้เมื่ออยู่โดเมนเดียวกัน เช่น localhost ตอน dev */
+export const ADMIN_SESSION_COOKIE = 'tn_admin_at';
+
+export interface Staff {
+  id: string;
+  name: string;
+  roles: string[];
+}
 
 export async function getToken(): Promise<string | null> {
   return (await cookies()).get(SESSION_COOKIE)?.value ?? null;
@@ -21,6 +29,13 @@ export async function getMe(): Promise<Me | null> {
     if (err instanceof ApiError && err.status === 401) return null;
     throw err;
   }
+}
+
+/** ทีมงานที่ล็อกอินหลังบ้านอยู่ (Demo Mode) หรือ null — ใช้แค่แสดงสถานะบน header */
+export async function getStaff(): Promise<Staff | null> {
+  const token = (await cookies()).get(ADMIN_SESSION_COOKIE)?.value;
+  if (!token) return null;
+  return api<Staff>('/admin/me', { token }).catch(() => null);
 }
 
 /** ใช้ในหน้า Account: ไม่มี session → ไปหน้า login พร้อม ?next= */

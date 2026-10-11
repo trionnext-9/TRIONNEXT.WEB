@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import { Link } from '@/i18n/navigation';
 import { logout } from '@/lib/actions';
-import { getMe, getToken } from '@/lib/session';
+import { getMe, getStaff, getToken } from '@/lib/session';
 
 import { SearchForm } from './search-form';
 
@@ -24,6 +24,7 @@ export async function SiteHeader() {
   // อ่าน cookie นอก try เพื่อให้ Next รู้ว่าหน้านี้ dynamic; API ล่มแค่ซ่อนชื่อผู้ใช้ ไม่ทำให้ทั้งหน้าพัง
   const token = await getToken();
   const me = token ? await getMe().catch(() => null) : null;
+  const staff = me ? null : await getStaff();
   const otherLocale = locale === 'th' ? 'en' : 'th';
   const searchAction = locale === 'th' ? '/search' : `/${locale}/search`;
   const navLink =
@@ -159,7 +160,7 @@ export async function SiteHeader() {
           </Link>
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <div className="hidden w-64 xl:block">
+          <div className={`hidden w-64 ${me || staff ? '2xl:block' : 'xl:block'}`}>
             <SearchForm action={searchAction} />
           </div>
           <Link
@@ -169,18 +170,31 @@ export async function SiteHeader() {
           >
             {t('language')}
           </Link>
-          {me ? (
+          {me || staff ? (
             <div className="flex items-center gap-1">
-              <Link
-                href="/account/requests"
-                className="flex min-h-11 items-center rounded-full px-3 text-sm font-semibold hover:bg-primary-soft"
-              >
-                {me.displayName}
-              </Link>
+              {me ? (
+                <Link
+                  href="/account/requests"
+                  className="flex min-h-11 max-w-32 items-center truncate rounded-full px-3 text-sm font-semibold hover:bg-primary-soft"
+                >
+                  {me.displayName}
+                </Link>
+              ) : (
+                <a
+                  href={process.env.ADMIN_URL ?? 'http://localhost:3001'}
+                  title={t('backOffice')}
+                  className="flex min-h-11 max-w-56 items-center gap-1.5 truncate rounded-full px-3 text-sm font-semibold hover:bg-primary-soft"
+                >
+                  <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs text-primary">
+                    {staff!.roles.join(', ')}
+                  </span>
+                  <span className="truncate">{staff!.name}</span>
+                </a>
+              )}
               <form action={logout}>
                 <button
                   type="submit"
-                  className="min-h-11 rounded-full px-3 text-xs text-primary hover:bg-primary-soft"
+                  className="flex min-h-11 items-center whitespace-nowrap rounded-full bg-primary px-5 text-sm font-semibold text-primary-ink hover:bg-primary/90"
                 >
                   {t('logout')}
                 </button>
