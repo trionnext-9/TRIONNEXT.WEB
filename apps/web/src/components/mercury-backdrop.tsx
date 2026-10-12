@@ -6,8 +6,9 @@ import { useEffect, useRef } from 'react';
  * พื้นหลังของเหลวแบบ "Mercury" — ก้อนสีน้ำเงินของแบรนด์ (+ แดง accent) ลอยไปมา หลอมรวมด้วย SVG gooey filter
  * และขยับตามเมาส์เล็กน้อย (parallax)
  * ค่าก้อนกำหนดตายตัว (ไม่สุ่ม) ให้ HTML จาก server ตรงกับฝั่ง client — ปิดการเคลื่อนไหวเมื่อ prefers-reduced-motion
+ * palette: 'navy' = ก้อนฟ้าบนพื้น Navy (register) · 'light' = พื้นขาว ก้อนละสี 5 สี (login, ผู้ใช้เลือก 2026-10-12)
  */
-const BLOBS = [
+const NAVY_BLOBS = [
   { size: 340, left: 8, top: 12, delay: -2, duration: 22, tone: 'blue' },
   { size: 260, left: 62, top: 8, delay: -9, duration: 18, tone: 'sky' },
   { size: 300, left: 70, top: 58, delay: -14, duration: 26, tone: 'blue' },
@@ -16,14 +17,34 @@ const BLOBS = [
   { size: 230, left: 12, top: 70, delay: -17, duration: 24, tone: 'deep' },
 ] as const;
 
+// ก้อนใหญ่ไว้ขอบจอและช่องว่างระหว่างการ์ด — ก้อนละสี (ผู้ใช้เลือก 2026-10-12): #2563EB · #0B1F5B · #0066FF · #312E81 · #EF4444
+const LIGHT_BLOBS = [
+  { size: 460, left: 78, top: -12, delay: -3, duration: 24, tone: 'blue2563eb' },
+  { size: 300, left: 36, top: -14, delay: -9, duration: 17, tone: 'navy0b1f5b' },
+  { size: 280, left: 80, top: 74, delay: -5, duration: 21, tone: 'azure0066ff' },
+  { size: 400, left: -10, top: 66, delay: -12, duration: 22, tone: 'indigo312e81' },
+  { size: 300, left: 44, top: 74, delay: -7, duration: 19, tone: 'redEf4444' },
+] as const;
+
+// สีเต็มของแต่ละก้อน + แสงสะท้อนจางๆ มุมซ้ายบนให้ดูเป็นลูกกลม
+const ball = (hex: string) =>
+  `radial-gradient(circle at 30% 28%, rgba(255,255,255,0.35), rgba(255,255,255,0) 55%), ${hex}`;
+
 const TONE = {
   blue: 'linear-gradient(135deg, #93c5fd, #2563eb 55%, #0f172a)',
   sky: 'linear-gradient(135deg, #dbeafe, #60a5fa 60%, #2563eb)',
   deep: 'linear-gradient(135deg, #2563eb, #2563eb 40%, #0f172a)',
   red: 'linear-gradient(135deg, #fecaca, #f87171 55%, #ef4444)',
+  blue2563eb: ball('#2563eb'),
+  navy0b1f5b: ball('#0b1f5b'),
+  azure0066ff: ball('#0066ff'),
+  indigo312e81: ball('#312e81'),
+  redEf4444: ball('#ef4444'),
 } as const;
 
-export function MercuryBackdrop() {
+export function MercuryBackdrop({ palette = 'navy' }: { palette?: 'navy' | 'light' }) {
+  const light = palette === 'light';
+  const blobs = light ? LIGHT_BLOBS : NAVY_BLOBS;
   const refs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
@@ -66,8 +87,10 @@ export function MercuryBackdrop() {
           </filter>
         </defs>
       </svg>
-      <div className="absolute inset-0 opacity-50 [filter:url(#tn-goo)]">
-        {BLOBS.map((b, i) => (
+      <div
+        className={`absolute inset-0 [filter:url(#tn-goo)] ${light ? 'opacity-100' : 'opacity-50'}`}
+      >
+        {blobs.map((b, i) => (
           <div
             key={i}
             ref={(el) => {
@@ -82,8 +105,9 @@ export function MercuryBackdrop() {
               background: TONE[b.tone],
               animationDelay: `${b.delay}s`,
               animationDuration: `${b.duration}s`,
-              boxShadow:
-                'inset -10px -10px 20px rgba(0,0,0,0.45), 10px 10px 30px rgba(255,255,255,0.15)',
+              boxShadow: light
+                ? 'inset -10px -10px 24px rgba(15,23,42,0.18), 10px 10px 30px rgba(37,99,235,0.15)'
+                : 'inset -10px -10px 20px rgba(0,0,0,0.45), 10px 10px 30px rgba(255,255,255,0.15)',
             }}
           />
         ))}
@@ -92,8 +116,9 @@ export function MercuryBackdrop() {
       <div
         className="absolute inset-0 opacity-50"
         style={{
-          backgroundImage:
-            'linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px)',
+          backgroundImage: light
+            ? 'linear-gradient(rgba(15,23,42,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,.04) 1px, transparent 1px)'
+            : 'linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px)',
           backgroundSize: '56px 56px',
           maskImage: 'radial-gradient(ellipse at center, black 30%, transparent 80%)',
         }}

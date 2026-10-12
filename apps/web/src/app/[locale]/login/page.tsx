@@ -1,4 +1,5 @@
 import { isAdminRole } from '@trionnext/shared';
+import Image from 'next/image';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { Link } from '@/i18n/navigation';
@@ -28,13 +29,13 @@ export async function generateMetadata() {
 
 /** สีป้าย role (ชุดเดียวกับหลังบ้าน) */
 const ROLE_TONE: Record<string, string> = {
-  // จุดสีบนพื้น Navy — ชุดสีระบบเท่านั้น (Navy / Blue / Red / White + สีอ่อนของ Blue/Red) เข้ากับป้าย role ในหลังบ้าน
-  CUSTOMER: 'bg-white',
-  SUPER_ADMIN: 'bg-navy ring-1 ring-white',
+  // จุดสีบนแผงกระจกพื้นขาว — ชุดสีระบบเท่านั้น (Navy / Blue / Red / White + สีอ่อนของ Blue/Red) เข้ากับป้าย role ในหลังบ้าน
+  CUSTOMER: 'bg-white ring-1 ring-navy/40',
+  SUPER_ADMIN: 'bg-navy',
   OPS: 'bg-primary',
   AGENT: 'bg-marquee',
-  FINANCE: 'bg-[#dbeafe]',
-  CONTENT: 'bg-[#fee2e2]',
+  FINANCE: 'bg-[#dbeafe] ring-1 ring-primary/40',
+  CONTENT: 'bg-[#fee2e2] ring-1 ring-marquee/40',
   SUPPORT: 'bg-white ring-2 ring-primary',
 };
 
@@ -42,6 +43,7 @@ type DemoRole = { key: string; email: string; name: string; staff: boolean };
 
 /**
  * หน้า login เดียวของระบบ — สไตล์ "Mercury" (พื้นหลังของเหลว + ปุ่มหยดปรอท) ในสีของแบรนด์
+ * สี (ผู้ใช้ขอ 2026-10-12): พื้นขาว + ก้อนของเหลว Blue · การ์ดฟอร์มและแผง Demo เป็นกระจกขาว ตัวอักษร Navy · Red เป็น accent (หยดหลังปุ่ม, จุด Demo Mode)
  * Demo Mode: ช่องอีเมลสำหรับบัญชีลูกค้า + ปุ่มเข้าสู่ระบบของแต่ละ Role (Account / Role)
  * ลูกค้า → server action ของเว็บ, ทีมงาน → POST ไปหลังบ้าน (cookie ของหลังบ้านตั้งบนโดเมนหลังบ้านเอง)
  * Demo ปิดอัตโนมัติใน production (API ไม่มี /dev/*) — ระบบอีเมล/รหัสผ่าน/Google/LINE จริงมาใน prompt 02
@@ -97,7 +99,7 @@ export default async function LoginPage({
           type="submit"
           title={`${r.name} — ${t(`roleSummary.${r.key}`)}`}
           aria-label={t('loginAs', { role: t(`role.${r.key}`) })}
-          className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-white/[0.06] px-3 text-sm font-semibold transition-colors hover:border-white hover:bg-white hover:text-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-navy/15 bg-white px-3 text-sm font-semibold text-navy transition-colors hover:border-navy hover:bg-navy hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${ROLE_TONE[r.key]}`} />
           {t(`role.${r.key}`)}
@@ -108,36 +110,44 @@ export default async function LoginPage({
 
   return (
     <div className="full-bleed -mt-8 -mb-8">
-      <section className="relative isolate min-h-dvh overflow-hidden bg-navy text-white">
-        <MercuryBackdrop />
+      <section className="relative isolate min-h-dvh overflow-hidden bg-white text-navy">
+        <MercuryBackdrop palette="light" />
 
-        <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-start gap-12 px-5 py-12 sm:px-10 xl:min-h-dvh xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:items-center xl:gap-16">
-          {/* ฟอร์ม (Mercury) */}
-          <div className="flex flex-col">
-            <Link
-              href="/"
-              className="mb-10 w-fit rounded-full text-lg font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-white"
-            >
-              TRION <span className="text-[#60a5fa]">NEXT</span>
-            </Link>
-            <header className="mb-10 flex flex-col gap-3">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/50">
-                Trion Next · Account
-              </span>
-              <h1 className="-ml-1 whitespace-nowrap pt-2 text-5xl font-extrabold leading-[1.2] tracking-tight sm:text-6xl">
-                {t('titleLine1')}
-                {locale === 'en' ? ' ' : ''}
-                <span className="bg-gradient-to-r from-white via-[#bfdbfe] to-[#60a5fa] bg-clip-text text-transparent">
-                  {t('titleLine2')}
-                </span>
-              </h1>
-              <p className="max-w-[34ch] text-sm text-white/60">{t('lead')}</p>
+        {/* คอลัมน์เดียวกึ่งกลาง: การ์ดเข้าสู่ระบบด้านบน แผง Demo Mode ด้านล่าง (ผู้ใช้ขอ 2026-10-12) */}
+        <div className="relative z-10 mx-auto flex max-w-7xl flex-col items-center gap-8 px-5 py-12 sm:px-10 sm:py-16">
+          {/* ฟอร์ม (Mercury) บนการ์ดขาว */}
+          <div className="flex w-full max-w-[27rem] flex-col rounded-[1.75rem] border border-navy/10 bg-white/85 p-6 text-navy shadow-[0_30px_60px_-30px_rgba(15,23,42,0.35)] backdrop-blur-xl sm:p-8">
+            {/* โลโก้ + หัวข้อ + คำโปรย อยู่กึ่งกลางการ์ด (ผู้ใช้ขอ 2026-10-12) */}
+            <header className="mb-8 flex flex-col items-center gap-3 text-center">
+              <div className="flex flex-col items-center">
+                <Link
+                  href="/"
+                  className="mb-6 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                >
+                  <Image
+                    src="/brand/trion-next-logo.png"
+                    alt="Trion Next"
+                    width={613}
+                    height={240}
+                    className="h-14 w-auto"
+                  />
+                </Link>
+                <h1 className="whitespace-nowrap pt-2 text-5xl font-extrabold leading-[1.2] tracking-tight sm:text-6xl">
+                  {/* ไล่สี Navy → Blue แบบเดียวกับหัวข้อหน้าสมัครสมาชิก */}
+                  <span className="bg-gradient-to-r from-navy to-primary bg-clip-text text-transparent">
+                    {t('titleLine1')}
+                    {locale === 'en' ? ' ' : ''}
+                    {t('titleLine2')}
+                  </span>
+                </h1>
+              </div>
+              <p className="max-w-[34ch] text-sm text-navy/70">{t('lead')}</p>
             </header>
 
             {message ? (
               <p
                 role="alert"
-                className="mb-6 rounded-2xl border border-[#f87171]/40 bg-[#ef4444]/15 px-4 py-3 text-sm text-[#fecaca]"
+                className="mb-6 rounded-2xl border-l-4 border-marquee bg-marquee-soft px-4 py-3 text-sm text-navy"
               >
                 {message}
               </p>
@@ -151,6 +161,7 @@ export default async function LoginPage({
                 name="email"
                 type="email"
                 label={t('email')}
+                tone="light"
                 placeholder={t('emailPlaceholder')}
                 autoComplete="email"
               />
@@ -159,39 +170,35 @@ export default async function LoginPage({
                 name="password"
                 type="password"
                 label={t('password')}
+                tone="light"
                 placeholder="••••••••"
                 autoComplete="current-password"
               />
-              <MercurySubmit label={t('submit')} />
+              <MercurySubmit label={t('submit')} tone="light" />
             </form>
 
             <div className="mt-6 flex flex-col gap-4">
-              <OrDivider label={t('or')} />
+              <OrDivider label={t('or')} tone="light" />
               <GoogleButton
                 href={`/auth/oauth/google?next=${encodeURIComponent(next)}`}
                 label={t('google')}
+                tone="light"
               />
-              <p className="text-center text-sm text-white/60">
+              <p className="text-center text-sm text-navy/70">
                 {t('noAccount')}{' '}
                 <Link
                   href="/register"
-                  className="font-semibold text-white underline-offset-4 hover:underline"
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
                 >
                   {t('register')}
                 </Link>
               </p>
             </div>
 
-            <nav aria-label={t('moreLinks')} className="mt-10 flex justify-between text-xs">
-              <Link
-                href="/"
-                className="text-white/50 underline-offset-4 hover:text-white hover:underline"
-              >
-                {t('home')}
-              </Link>
+            <nav aria-label={t('moreLinks')} className="mt-8 flex justify-end text-xs">
               <Link
                 href="/guide"
-                className="text-white/50 underline-offset-4 hover:text-white hover:underline"
+                className="text-navy/65 underline-offset-4 hover:text-primary hover:underline"
               >
                 {tn('guide')}
               </Link>
@@ -202,10 +209,10 @@ export default async function LoginPage({
           {demo ? (
             <aside
               aria-labelledby="demo-title"
-              className="flex min-w-0 flex-col gap-6 rounded-[1.75rem] border border-white/10 bg-white/[0.06] p-5 backdrop-blur-xl sm:p-7"
+              className="flex w-full min-w-0 max-w-[52rem] flex-col gap-6 rounded-[1.75rem] border border-navy/10 bg-white/75 p-5 shadow-[0_30px_60px_-30px_rgba(15,23,42,0.3)] backdrop-blur-xl sm:p-7"
             >
               <div className="flex flex-col gap-2">
-                <span className="flex w-fit items-center gap-2 rounded-full bg-[#ef4444]/15 px-3 py-1 text-xs font-semibold text-[#fecaca]">
+                <span className="flex w-fit items-center gap-2 rounded-full bg-navy px-3 py-1 text-xs font-semibold text-white">
                   <span
                     aria-hidden
                     className="size-2 rounded-full bg-[#ef4444] motion-safe:animate-pulse"
@@ -215,14 +222,14 @@ export default async function LoginPage({
                 <h2 id="demo-title" className="text-xl font-bold tracking-tight">
                   {t('demoTitle')}
                 </h2>
-                <p className="text-sm text-white/55">{t('devNotice')}</p>
+                <p className="text-sm text-navy/75">{t('devNotice')}</p>
               </div>
               <section aria-labelledby="login-roles" className="flex flex-col gap-3">
                 <div className="flex flex-col gap-0.5">
                   <h3 id="login-roles" className="font-semibold">
                     {t('rolesTitle')}
                   </h3>
-                  <p className="text-xs text-white/50">{t('rolesRowLead')}</p>
+                  <p className="text-xs text-navy/70">{t('rolesRowLead')}</p>
                 </div>
                 {/* ทุก role อยู่แถวเดียวกัน (จอแคบเลื่อนแนวนอน) */}
                 <ul className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
