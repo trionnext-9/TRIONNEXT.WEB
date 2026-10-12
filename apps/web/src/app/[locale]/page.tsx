@@ -49,12 +49,6 @@ const ICONS = {
       <path d="M7 7h11l-3-3M17 17H6l3 3" />
     </Icon>
   ),
-  tag: (
-    <Icon>
-      <path d="M3 12V4h8l9 9-8 8Z" />
-      <circle cx="7.5" cy="8.5" r="1.3" />
-    </Icon>
-  ),
 };
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -121,7 +115,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       icon: ICONS.swap,
       primary: false,
     },
-    { href: '/sell', label: tn('sell'), hint: t('dockSellHint'), icon: ICONS.tag, primary: false },
   ];
 
   return (
@@ -130,7 +123,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
       {/* 0. โชว์รีลงานคอนเสิร์ตแบบเกลียว 3 มิติ (หมุนได้) — ธีมมืด เกือบเต็มจอ */}
       {showreel.length > 0 ? (
-        <div className="relative left-1/2 -mt-5 w-screen -translate-x-1/2 px-3">
+        <div className="full-bleed -mt-5 px-3">
           <div className="mx-auto max-w-[90rem]">
             <ShowreelSpiral events={showreel} />
           </div>
@@ -225,14 +218,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             ) : null}
           </div>
 
-          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             {shortcuts.map((s) => (
-              <li key={s.href}>
+              <li key={s.href} className={s.primary ? 'col-span-2 lg:col-span-1' : undefined}>
                 <Link
                   href={s.href}
                   className={`group relative flex h-full min-h-32 flex-col justify-between gap-4 overflow-hidden rounded-[1.5rem] border p-4 transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:hover:-translate-y-0.5 sm:min-h-36 sm:p-5 ${
                     s.primary
-                      ? 'border-transparent bg-gradient-to-br from-primary to-[#1e40af] text-primary-ink shadow-[0_16px_40px_-18px_rgba(37,99,235,0.8)]'
+                      ? 'border-transparent bg-gradient-to-br from-primary to-navy text-primary-ink shadow-[0_16px_40px_-18px_rgba(37,99,235,0.8)]'
                       : 'border-line bg-surface hover:border-primary/40 hover:shadow-[0_16px_40px_-24px_rgba(15,31,79,0.4)]'
                   }`}
                 >

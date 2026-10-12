@@ -60,7 +60,8 @@ export class CatalogService {
       capacity: l.capacity,
       remainingCapacity,
       // ใกล้เต็ม = เหลือไม่เกิน 10% ของ capacity
-      nearlyFull: status === 'OPEN' && remainingCapacity > 0 && remainingCapacity * 10 <= l.capacity,
+      nearlyFull:
+        status === 'OPEN' && remainingCapacity > 0 && remainingCapacity * 10 <= l.capacity,
       feePercent: l.feePercent ?? defaultFee,
       platformName: l.platform.name,
       minFaceValueSatang: l.zones[0]?.faceValueSatang ?? null,
@@ -95,7 +96,8 @@ export class CatalogService {
         ],
       });
     }
-    if (q.status === 'open' || q.status === 'nearly_full') and.push({ status: 'OPEN', requestCloseAt: { gt: now } });
+    if (q.status === 'open' || q.status === 'nearly_full')
+      and.push({ status: 'OPEN', requestCloseAt: { gt: now } });
     if (q.status === 'full') and.push({ status: 'FULL' });
     if (q.status === 'closed') {
       and.push({ OR: [{ status: 'CLOSED' }, { status: 'OPEN', requestCloseAt: { lte: now } }] });
@@ -111,7 +113,10 @@ export class CatalogService {
     });
     const data = await Promise.all(rows.slice(0, limit).map((r) => this.summary(r)));
     const filtered = q.status === 'nearly_full' ? data.filter((d) => d.nearlyFull) : data;
-    return { data: filtered, nextCursor: rows.length > limit ? encodeCursor(offset + limit) : null };
+    return {
+      data: filtered,
+      nextCursor: rows.length > limit ? encodeCursor(offset + limit) : null,
+    };
   }
 
   async getEvent(slug: string) {
@@ -119,7 +124,9 @@ export class CatalogService {
       where: { slug, deletedAt: null, kind: 'CURATED', status: { not: 'DRAFT' } },
       include: {
         ...listingSummaryInclude,
-        platform: { select: { name: true, website: true, supportsTransfer: true, deliveryMethods: true } },
+        platform: {
+          select: { name: true, website: true, supportsTransfer: true, deliveryMethods: true },
+        },
         zones: { orderBy: { sortOrder: 'asc' } },
         showtimes: { orderBy: { startsAt: 'asc' } },
       },
@@ -129,7 +136,9 @@ export class CatalogService {
       ...l,
       zones: [...l.zones].sort((a, b) => a.faceValueSatang - b.faceValueSatang),
     });
-    const resaleCount = await this.prisma.db.resaleListing.count({ where: { listingId: l.id, status: 'LISTED' } });
+    const resaleCount = await this.prisma.db.resaleListing.count({
+      where: { listingId: l.id, status: 'LISTED' },
+    });
     return {
       ...base,
       description: l.description,
@@ -139,7 +148,11 @@ export class CatalogService {
       platformLimitPerAccount: l.platformLimitPerAccount,
       resaleEnabled: l.resaleEnabled,
       minFeeSatang: await this.settings.get('agent.minFeeSatang'),
-      showtimes: l.showtimes.map((s) => ({ id: s.id, label: s.label, startsAt: s.startsAt.toISOString() })),
+      showtimes: l.showtimes.map((s) => ({
+        id: s.id,
+        label: s.label,
+        startsAt: s.startsAt.toISOString(),
+      })),
       zones: l.zones.map((z) => ({
         id: z.id,
         name: z.name,
@@ -155,11 +168,22 @@ export class CatalogService {
     const now = this.clock.now();
     const [banners, openRows, upcomingRows, resale, rentals, promotions] = await Promise.all([
       this.prisma.db.banner.findMany({
-        where: { placement: 'HOME_HERO', isActive: true, deletedAt: null, startsAt: { lte: now }, endsAt: { gt: now } },
+        where: {
+          placement: 'HOME_HERO',
+          isActive: true,
+          deletedAt: null,
+          startsAt: { lte: now },
+          endsAt: { gt: now },
+        },
         orderBy: { sortOrder: 'asc' },
       }),
       this.prisma.db.eventListing.findMany({
-        where: { deletedAt: null, kind: 'CURATED', status: { in: ['OPEN', 'FULL'] }, requestCloseAt: { gt: now } },
+        where: {
+          deletedAt: null,
+          kind: 'CURATED',
+          status: { in: ['OPEN', 'FULL'] },
+          requestCloseAt: { gt: now },
+        },
         include: listingSummaryInclude,
         orderBy: { onSaleAt: 'asc' },
         take: 8,
@@ -179,24 +203,41 @@ export class CatalogService {
       }),
     ]);
     const upcomingSorted = [...upcomingRows].sort(
-      (a, b) => (a.showtimes[0]?.startsAt.getTime() ?? 0) - (b.showtimes[0]?.startsAt.getTime() ?? 0),
+      (a, b) =>
+        (a.showtimes[0]?.startsAt.getTime() ?? 0) - (b.showtimes[0]?.startsAt.getTime() ?? 0),
     );
     return {
-      banners: banners.map((b) => ({ id: b.id, title: b.title, imageKey: b.imageKey, linkUrl: b.linkUrl })),
+      banners: banners.map((b) => ({
+        id: b.id,
+        title: b.title,
+        imageKey: b.imageKey,
+        linkUrl: b.linkUrl,
+      })),
       openForRequests: await Promise.all(openRows.map((r) => this.summary(r))),
       upcomingEvents: await Promise.all(upcomingSorted.map((r) => this.summary(r))),
       resaleHighlights: resale.data,
       featuredRentals: rentals.data,
-      promotions: promotions.map((p) => ({ id: p.id, title: p.title, body: p.body, linkUrl: p.linkUrl })),
+      promotions: promotions.map((p) => ({
+        id: p.id,
+        title: p.title,
+        body: p.body,
+        linkUrl: p.linkUrl,
+      })),
     };
   }
 
-  private resaleView(r: Prisma.ResaleListingGetPayload<{ include: { eventListing: true; showtime: true } }>) {
+  private resaleView(
+    r: Prisma.ResaleListingGetPayload<{ include: { eventListing: true; showtime: true } }>,
+  ) {
     return {
       id: r.id,
       source: r.source,
       verified: r.source === 'VIA_TRION',
-      event: { slug: r.eventListing.slug, title: r.eventListing.title, venueName: r.eventListing.venueName },
+      event: {
+        slug: r.eventListing.slug,
+        title: r.eventListing.title,
+        venueName: r.eventListing.venueName,
+      },
       showtime: { label: r.showtime.label, startsAt: r.showtime.startsAt.toISOString() },
       sectionLabel: r.sectionLabel,
       rowLabel: r.rowLabel,
@@ -231,7 +272,9 @@ export class CatalogService {
   private rentalView(
     p: Prisma.RentalProductGetPayload<{ include: { units: { select: { status: true } } } }>,
   ) {
-    const pricing = (p.pricing as { days: number; priceSatang: number }[]).sort((a, b) => a.days - b.days);
+    const pricing = (p.pricing as { days: number; priceSatang: number }[]).sort(
+      (a, b) => a.days - b.days,
+    );
     return {
       id: p.id,
       slug: p.slug,
@@ -266,7 +309,9 @@ export class CatalogService {
     const p = await this.prisma.db.rentalProduct.findFirst({
       where: { slug, isActive: true, deletedAt: null },
       include: {
-        units: { select: { status: true, branch: { select: { id: true, name: true, address: true } } } },
+        units: {
+          select: { status: true, branch: { select: { id: true, name: true, address: true } } },
+        },
         compatibleAccessories: true,
       },
     });
@@ -295,7 +340,10 @@ export class CatalogService {
         where: {
           isActive: true,
           deletedAt: null,
-          OR: [{ name: { contains: q, mode: 'insensitive' } }, { brand: { contains: q, mode: 'insensitive' } }],
+          OR: [
+            { name: { contains: q, mode: 'insensitive' } },
+            { brand: { contains: q, mode: 'insensitive' } },
+          ],
         },
         include: { units: { select: { status: true } } },
         take: 10,
@@ -336,6 +384,12 @@ export class CatalogService {
       where: { isPublished: true, locale: 'th' },
       orderBy: [{ category: 'asc' }, { sortOrder: 'asc' }],
     });
-    return rows.map((f) => ({ id: f.id, category: f.category, slug: f.slug, title: f.title, body: f.body }));
+    return rows.map((f) => ({
+      id: f.id,
+      category: f.category,
+      slug: f.slug,
+      title: f.title,
+      body: f.body,
+    }));
   }
 }

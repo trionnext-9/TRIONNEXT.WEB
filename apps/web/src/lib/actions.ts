@@ -5,18 +5,25 @@ import { getLocale } from 'next-intl/server';
 
 import { redirect } from '@/i18n/navigation';
 
-import { api } from './api';
-import { ADMIN_SESSION_COOKIE, SESSION_COOKIE } from './session';
+import { api, ApiError } from './api';
+import { ADMIN_SESSION_COOKIE, SESSION_COOKIE, safeNext, setCustomerSession } from './session';
 
 /** Dev login (seed users) — แทนด้วย /auth/login จริงใน prompt 02 */
 export async function devLogin(formData: FormData) {
   const email = String(formData.get('email') ?? '');
   const next = String(formData.get('next') ?? '/');
   const locale = await getLocale();
-  const { accessToken } = await api<{ accessToken: string }>('/dev/login', {
-    method: 'POST',
-    body: { email },
-  });
+  const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/';
+  let accessToken: string;
+  try {
+    ({ accessToken } = await api<{ accessToken: string }>('/dev/login', {
+      method: 'POST',
+      body: { email },
+    }));
+  } catch {
+    // ไม่พบบัญชี (หรือ Demo ปิด) — กลับหน้า login พร้อมข้อความ แทนการขึ้นหน้า error
+    return redirect({ href: `/login?error=notfound&next=${encodeURIComponent(safeNext)}`, locale });
+  }
   (await cookies()).set(SESSION_COOKIE, accessToken, {
     httpOnly: true,
     sameSite: 'lax',
@@ -26,9 +33,55 @@ export async function devLogin(formData: FormData) {
   });
   // กัน open redirect: รับเฉพาะ path ภายใน
   redirect({
-    href: next.startsWith('/') && !next.startsWith('//') ? next : '/',
+    href: safeNext,
     locale,
   });
+}
+
+/** เข้าสู่ระบบลูกค้าด้วยอีเมล + รหัสผ่าน (POST /v1/auth/login) */
+export async function passwordLogin(formData: FormData) {
+  const locale = await getLocale();
+  const next = safeNext(formData.get('next'));
+  try {
+    const { accessToken } = await api<{ accessToken: string }>('/auth/login', {
+      method: 'POST',
+      body: {
+        email: String(formData.get('email') ?? ''),
+        password: String(formData.get('password') ?? ''),
+      },
+    });
+    await setCustomerSession(accessToken);
+  } catch (err) {
+    const code = err instanceof ApiError && err.status !== 401 ? 'failed' : 'invalid';
+    return redirect({ href: `/login?error=${code}&next=${encodeURIComponent(next)}`, locale });
+  }
+  redirect({ href: next, locale });
+}
+
+/** สมัครสมาชิกด้วยอีเมล (POST /v1/auth/register) แล้วเข้าสู่ระบบทันที */
+export async function register(formData: FormData) {
+  const locale = await getLocale();
+  try {
+    const { accessToken } = await api<{ accessToken: string }>('/auth/register', {
+      method: 'POST',
+      body: {
+        displayName: String(formData.get('displayName') ?? ''),
+        email: String(formData.get('email') ?? ''),
+        password: String(formData.get('password') ?? ''),
+        acceptTerms: formData.get('acceptTerms') === 'on',
+      },
+    });
+    await setCustomerSession(accessToken);
+  } catch (err) {
+    const code =
+      err instanceof ApiError && err.code === 'EMAIL_TAKEN'
+        ? 'taken'
+        : err instanceof ApiError && err.status === 400
+          ? 'invalid'
+          : 'failed';
+    return redirect({ href: `/register?error=${code}`, locale });
+  }
+  redirect({ href: '/', locale });
 }
 
 /** ออกจากระบบทั้งลูกค้าและทีมงาน (Demo Mode) แล้วกลับหน้า login */

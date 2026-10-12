@@ -6,3 +6,5 @@ export * from './settings/index.js';
 export * from './agent/pricing.js';
 export * from './schemas/agent.js';
 export * from './rbac/index.js';
+export * from './rbac/catalog.js';
+export * from './schemas/auth.js';

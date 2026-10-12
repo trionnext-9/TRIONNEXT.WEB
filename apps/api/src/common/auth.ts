@@ -7,6 +7,9 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
+  type Access,
+  type AccessScope,
+  accessOf,
   type AdminRoleName,
   can,
   ErrorCode,
@@ -143,3 +146,20 @@ export const CurrentAdmin = createParamDecorator((_: unknown, ctx: ExecutionCont
   if (!admin) throw new ApiException(ErrorCode.UNAUTHENTICATED);
   return admin;
 });
+
+/**
+ * ตรวจขอบเขตสิทธิ์แบบจำกัดใน endpoint (ต่อจาก @RequirePermission ที่ตรวจแค่ "มี/ไม่มี")
+ * เช่น Support มี resale แบบ DISPUTES_ONLY → endpoint รายการฝากขายต้องปฏิเสธ: requireAccess(admin, 'resale', { deny: ['DISPUTES_ONLY'] })
+ * คืนค่า Access ให้ใช้กรองข้อมูลต่อ (เช่น ASSIGNED_ONLY → where assignedAgentId = admin.id)
+ */
+export function requireAccess(
+  admin: AuthAdmin,
+  permission: Permission,
+  opts: { deny?: AccessScope[] } = {},
+): Access {
+  const access = accessOf(admin.roles, permission);
+  if (access.level === 'none') throw new ApiException(ErrorCode.FORBIDDEN);
+  if (access.level === 'limited' && opts.deny?.includes(access.scope))
+    throw new ApiException(ErrorCode.FORBIDDEN);
+  return access;
+}

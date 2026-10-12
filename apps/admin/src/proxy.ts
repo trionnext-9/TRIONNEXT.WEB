@@ -5,10 +5,7 @@ export default function proxy(req: NextRequest) {
   const open = req.nextUrl.pathname === '/login' || req.nextUrl.pathname === '/demo-login';
   if (!open && !req.cookies.has('tn_admin_at')) {
     // ใช้ URL สาธารณะ: แอปนี้อยู่หลัง rewrite ของหน้าเว็บ host ที่เห็นคือพอร์ตภายใน
-    return NextResponse.redirect(
-      `${process.env.ADMIN_URL ?? 'http://localhost:3000/admin'}/login`,
-      307,
-    );
+    return NextResponse.redirect(`${process.env.WEB_URL ?? 'http://localhost:3000'}/login`, 307);
   }
   return NextResponse.next();
 }

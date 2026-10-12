@@ -225,7 +225,7 @@ export function ShowreelSpiral({ events }: { events: ShowreelEvent[] }) {
     <section
       aria-labelledby="showreel-title"
       aria-roledescription="carousel"
-      className="relative isolate h-[calc(100svh-11rem)] min-h-[32rem] overflow-hidden rounded-[2rem] bg-[#05070d] text-white md:h-[calc(100svh-6.5rem)] md:min-h-[36rem]"
+      className="relative isolate h-[calc(100svh-11rem)] min-h-[32rem] overflow-hidden rounded-[2rem] bg-[#0f172a] text-white md:h-[calc(100svh-6.5rem)] md:min-h-[36rem]"
     >
       <h2 id="showreel-title" className="sr-only">
         {t('showreelTitle')}
@@ -288,7 +288,7 @@ export function ShowreelSpiral({ events }: { events: ShowreelEvent[] }) {
 
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-56 bg-gradient-to-t from-[#05070d] via-[#05070d]/80 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-56 bg-gradient-to-t from-[#0f172a] via-[#0f172a]/80 to-transparent"
       />
 
       {/* คำบรรยายการ์ดหน้าสุด (interactive project view) */}
@@ -324,7 +324,7 @@ export function ShowreelSpiral({ events }: { events: ShowreelEvent[] }) {
           type="button"
           onClick={() => goTo(-1)}
           aria-label={t('showreelPrev')}
-          className="grid size-11 place-items-center rounded-full bg-white text-lg text-[#05070d] hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="grid size-11 place-items-center rounded-full bg-white text-lg text-[#0f172a] hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           <span aria-hidden>←</span>
         </button>

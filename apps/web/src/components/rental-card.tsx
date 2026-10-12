@@ -15,7 +15,7 @@ export async function RentalCard({ item }: { item: RentalItem }) {
         className="flex aspect-[4/3] max-w-full items-end p-4"
         style={{ background: `linear-gradient(135deg, hsl(${h} 12% 86%), hsl(${h} 18% 72%))` }}
       >
-        <span className="rounded-full bg-white/70 px-2.5 py-1 text-xs font-semibold text-[#20262d] backdrop-blur">
+        <span className="rounded-full bg-white/70 px-2.5 py-1 text-xs font-semibold text-navy backdrop-blur">
           {t(item.type)} · {item.brand}
         </span>
       </div>

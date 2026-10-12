@@ -9,17 +9,22 @@ import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { InfraModule } from './infra/infra.module';
 import { AccountModule } from './modules/account/account.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { BackofficeCustomersModule } from './modules/backoffice-customers/backoffice-customers.module';
+import { BackofficeFinanceModule } from './modules/backoffice-finance/backoffice-finance.module';
+import { BackofficeOpsModule } from './modules/backoffice-ops/backoffice-ops.module';
+import { BackofficeSystemModule } from './modules/backoffice-system/backoffice-system.module';
 import { AgentModule } from './modules/agent/agent.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { DevAuthModule } from './modules/dev-auth/dev-auth.module';
 import { HealthModule } from './modules/health/health.module';
+import { MePortalModule } from './modules/me-portal/me-portal.module';
 import { SettingsModule } from './modules/settings/settings.module';
 
 export const devLoginEnabled = () =>
   process.env.NODE_ENV !== 'production' && process.env.DEV_LOGIN_ENABLED === 'true';
 
-const devModules = (): DynamicModule[] =>
-  devLoginEnabled() ? [{ module: DevAuthModule }] : [];
+const devModules = (): DynamicModule[] => (devLoginEnabled() ? [{ module: DevAuthModule }] : []);
 
 @Module({
   imports: [
@@ -28,7 +33,10 @@ const devModules = (): DynamicModule[] =>
         level: process.env.LOG_LEVEL ?? (process.env.NODE_ENV === 'production' ? 'info' : 'debug'),
         genReqId: (req, res) => {
           const incoming = req.headers['x-request-id'];
-          const id = typeof incoming === 'string' && /^[\w-]{8,64}$/.test(incoming) ? incoming : `req_${randomUUID()}`;
+          const id =
+            typeof incoming === 'string' && /^[\w-]{8,64}$/.test(incoming)
+              ? incoming
+              : `req_${randomUUID()}`;
           res.setHeader('x-request-id', id);
           return id;
         },
@@ -50,7 +58,9 @@ const devModules = (): DynamicModule[] =>
           censor: '[REDACTED]',
         },
         transport:
-          process.env.NODE_ENV === 'production' ? undefined : { target: 'pino-pretty', options: { singleLine: true } },
+          process.env.NODE_ENV === 'production'
+            ? undefined
+            : { target: 'pino-pretty', options: { singleLine: true } },
         autoLogging: { ignore: (req) => req.url?.startsWith('/health') ?? false },
       },
     }),
@@ -61,6 +71,12 @@ const devModules = (): DynamicModule[] =>
     AgentModule,
     AccountModule,
     AdminModule,
+    AuthModule,
+    MePortalModule,
+    BackofficeOpsModule,
+    BackofficeCustomersModule,
+    BackofficeFinanceModule,
+    BackofficeSystemModule,
     ...devModules(),
   ],
   providers: [

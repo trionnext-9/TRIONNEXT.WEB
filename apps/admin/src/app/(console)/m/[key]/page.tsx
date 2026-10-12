@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { MODULES, moduleAccess, ROLE_INFO, rolesFor } from '@/lib/rbac-ui';
+import { Forbidden } from '@/components/admin-ui';
+import { MODULES, moduleAccess } from '@/lib/rbac-ui';
 import { requireAdmin } from '@/lib/session';
 
 export default async function ModulePage({ params }: { params: Promise<{ key: string }> }) {
@@ -12,31 +12,8 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
   const { level, notes } = moduleAccess(admin.roles, m);
 
   // ตรวจสิทธิ์ที่ server ก่อน render — เปิดลิงก์ตรงก็เข้าไม่ได้
-  if (level === 'none') {
-    return (
-      <div className="flex max-w-xl flex-col gap-4 rounded-[1.5rem] border border-line bg-surface p-6">
-        <span className="w-fit rounded-full bg-marquee-soft px-3 py-1 text-xs font-semibold text-danger">
-          403 · ไม่มีสิทธิ์เข้าถึง
-        </span>
-        <h1 className="text-2xl font-bold tracking-tight">{m.label}</h1>
-        <p className="text-muted">
-          Role ของคุณ ({admin.roles.map((r) => ROLE_INFO[r].label).join(', ')}) มองไม่เห็นเมนูนี้
-        </p>
-        <p className="text-sm">
-          <span className="font-semibold">Role ที่เข้าได้:</span>{' '}
-          {rolesFor(m)
-            .map((r) => ROLE_INFO[r].label)
-            .join(', ')}
-        </p>
-        <Link
-          href="/"
-          className="inline-flex min-h-11 w-fit items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-ink hover:bg-primary/90"
-        >
-          กลับหน้าหลักหลังบ้าน
-        </Link>
-      </div>
-    );
-  }
+  if (level === 'none')
+    return <Forbidden ctx={{ admin, module: m, level, notes, roles: admin.roles }} />;
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">

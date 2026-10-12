@@ -1,9 +1,13 @@
+import { isAdminRole, ROLE_INFO } from '@trionnext/shared';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { Link } from '@/i18n/navigation';
 import { logout } from '@/lib/actions';
+import { customerNavGroups } from '@/lib/customer-nav';
+import { staffNavGroups } from '@/lib/staff-nav';
 import { getMe, getStaff, getToken } from '@/lib/session';
 
+import { CustomerMenuDrawer } from './customer-menu-drawer';
 import { SearchForm } from './search-form';
 
 function Wordmark() {
@@ -25,10 +29,17 @@ export async function SiteHeader() {
   const token = await getToken();
   const me = token ? await getMe().catch(() => null) : null;
   const staff = me ? null : await getStaff();
+  // ทุก role มีเมนู ☰: ลูกค้า = เมนูบัญชี, ทีมงาน = เมนูหลังบ้านตามสิทธิ์
+  const navGroups = me ? await customerNavGroups(me) : staff ? await staffNavGroups(staff) : null;
+  const navUser = me
+    ? { name: me.displayName, email: me.email }
+    : staff
+      ? { name: staff.name, email: staff.email }
+      : null;
   const otherLocale = locale === 'th' ? 'en' : 'th';
   const searchAction = locale === 'th' ? '/search' : `/${locale}/search`;
   const navLink =
-    'flex min-h-11 items-center whitespace-nowrap rounded-full px-3 hover:bg-primary-soft hover:text-primary';
+    'flex min-h-11 items-center whitespace-nowrap rounded-full px-2.5 hover:bg-primary-soft xl:px-3 hover:text-primary';
   const guides = [
     {
       href: '/guide#buy',
@@ -95,7 +106,19 @@ export async function SiteHeader() {
       >
         {t('skip')}
       </a>
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 rounded-[1.75rem] border border-line bg-surface/90 py-2 pl-5 pr-2 shadow-[0_8px_30px_-12px_rgba(15,31,79,0.25)] backdrop-blur md:rounded-full">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 rounded-[1.75rem] border border-line bg-surface/90 py-2 pl-5 pr-2 shadow-[0_8px_30px_-12px_rgba(15,31,79,0.25)] backdrop-blur lg:flex-nowrap lg:rounded-full xl:gap-x-6">
+        {/* ทุก role ที่ล็อกอินแล้ว: ปุ่ม ☰ เปิด-ปิดแถบเมนู */}
+        {navGroups && navUser ? (
+          <CustomerMenuDrawer
+            label={t('myMenu')}
+            closeLabel={t('closeMenu')}
+            name={navUser.name}
+            email={navUser.email}
+            groups={navGroups}
+            logoutLabel={t('logout')}
+            logoutAction={logout}
+          />
+        ) : null}
         <Link
           href="/"
           className="rounded-full focus-visible:outline-2 focus-visible:outline-primary"
@@ -105,7 +128,7 @@ export async function SiteHeader() {
         </Link>
         <nav
           aria-label={t('menu')}
-          className="order-3 -ml-2 flex w-full gap-1 overflow-x-auto pb-1 text-sm font-semibold md:order-none md:w-auto md:overflow-visible md:pb-0"
+          className="order-3 -ml-2 flex w-full shrink-0 gap-0.5 overflow-x-auto pb-1 text-sm font-semibold lg:order-none lg:w-auto lg:overflow-visible lg:pb-0 xl:gap-1"
         >
           {[
             ['/events', t('agent')],
@@ -125,12 +148,12 @@ export async function SiteHeader() {
                 aria-hidden
                 viewBox="0 0 20 20"
                 fill="currentColor"
-                className="hidden size-4 transition-transform group-focus-within:rotate-180 group-hover:rotate-180 md:block"
+                className="hidden size-4 transition-transform group-focus-within:rotate-180 group-hover:rotate-180 lg:block"
               >
                 <path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z" />
               </svg>
             </Link>
-            <div className="invisible absolute left-0 top-full z-50 hidden pt-2 opacity-0 transition duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 md:block">
+            <div className="invisible absolute left-0 top-full z-50 hidden pt-2 opacity-0 transition duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 lg:block">
               <ul className="w-80 rounded-2xl border border-line bg-surface p-2 shadow-[0_20px_50px_-20px_rgba(15,31,79,0.35)]">
                 {guides.map((g) => (
                   <li key={g.href}>
@@ -159,14 +182,15 @@ export async function SiteHeader() {
             {t('help')}
           </Link>
         </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <div className={`hidden w-64 ${me || staff ? '2xl:block' : 'xl:block'}`}>
+        <div className="ml-auto flex shrink-0 items-center gap-1 xl:gap-2">
+          {/* ช่องค้นหาบน header เฉพาะตอนยังไม่ล็อกอิน (ล็อกอินแล้วมีชื่อ/ป้าย role แทน — ค้นหาได้ที่หน้าแรก) */}
+          <div className={`hidden w-64 ${me || staff ? '' : 'xl:block'}`}>
             <SearchForm action={searchAction} />
           </div>
           <Link
             href="/"
             locale={otherLocale}
-            className="flex min-h-11 items-center rounded-full px-3 text-xs font-semibold text-primary hover:bg-primary-soft"
+            className="flex min-h-11 items-center whitespace-nowrap rounded-full px-2 text-xs font-semibold text-primary hover:bg-primary-soft xl:px-3"
           >
             {t('language')}
           </Link>
@@ -175,7 +199,7 @@ export async function SiteHeader() {
               {me ? (
                 <Link
                   href="/account/requests"
-                  className="flex min-h-11 max-w-32 items-center truncate rounded-full px-3 text-sm font-semibold hover:bg-primary-soft"
+                  className="flex min-h-11 max-w-32 items-center truncate rounded-full px-2 text-sm font-semibold hover:bg-primary-soft"
                 >
                   {me.displayName}
                 </Link>
@@ -183,18 +207,18 @@ export async function SiteHeader() {
                 <a
                   href={process.env.ADMIN_URL ?? 'http://localhost:3001'}
                   title={t('backOffice')}
-                  className="flex min-h-11 max-w-56 items-center gap-1.5 truncate rounded-full px-3 text-sm font-semibold hover:bg-primary-soft"
+                  className="flex min-h-11 max-w-56 items-center gap-1.5 rounded-full px-2 text-sm font-semibold hover:bg-primary-soft"
                 >
-                  <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs text-primary">
-                    {staff!.roles.join(', ')}
+                  <span className="whitespace-nowrap rounded-full bg-primary-soft px-2 py-0.5 text-xs text-primary">
+                    {staff!.roles.map((r) => (isAdminRole(r) ? ROLE_INFO[r].label : r)).join(', ')}
                   </span>
-                  <span className="truncate">{staff!.name}</span>
+                  <span className="hidden truncate 2xl:inline">{staff!.name}</span>
                 </a>
               )}
               <form action={logout}>
                 <button
                   type="submit"
-                  className="flex min-h-11 items-center whitespace-nowrap rounded-full bg-primary px-5 text-sm font-semibold text-primary-ink hover:bg-primary/90"
+                  className="flex min-h-11 items-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-semibold text-primary-ink hover:bg-primary/90 xl:px-5"
                 >
                   {t('logout')}
                 </button>

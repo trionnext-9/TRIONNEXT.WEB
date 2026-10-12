@@ -21,11 +21,12 @@ export async function getAdminToken() {
 /** ทีมงานที่ล็อกอินอยู่ — token หมดอายุ/ถูกปิดบัญชีแล้วกลับไปหน้า login */
 export async function requireAdmin(): Promise<Admin> {
   const token = await getAdminToken();
-  if (!token) redirect('/login');
+  if (!token) redirect(`${process.env.WEB_URL ?? 'http://localhost:3000'}/login`);
   try {
     return await api<Admin>('/admin/me', { token });
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401) redirect('/login?expired=1');
+    if (err instanceof ApiError && err.status === 401)
+      redirect(`${process.env.WEB_URL ?? 'http://localhost:3000'}/login?expired=1`);
     throw err;
   }
 }

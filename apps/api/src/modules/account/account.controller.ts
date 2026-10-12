@@ -34,7 +34,12 @@ export class AccountController {
       where: { ownerId: user.id },
       include: {
         showtime: true,
-        request: { select: { requestNo: true, listing: { select: { slug: true, title: true, venueName: true } } } },
+        request: {
+          select: {
+            requestNo: true,
+            listing: { select: { slug: true, title: true, venueName: true } },
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -49,7 +54,9 @@ export class AccountController {
         deliveryRef: t.deliveryRef,
         hasFile: t.fileKey != null,
         deliveredAt: t.deliveredAt?.toISOString() ?? null,
-        showtime: t.showtime ? { label: t.showtime.label, startsAt: t.showtime.startsAt.toISOString() } : null,
+        showtime: t.showtime
+          ? { label: t.showtime.label, startsAt: t.showtime.startsAt.toISOString() }
+          : null,
         requestNo: t.request.requestNo,
         event: t.request.listing,
       })),

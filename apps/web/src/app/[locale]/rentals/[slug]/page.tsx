@@ -41,7 +41,7 @@ export default async function RentalDetailPage({ params }: { params: Promise<{ l
             className="flex aspect-[16/9] max-w-full items-end rounded-lg p-6"
             style={{ background: `linear-gradient(135deg, hsl(${h} 12% 86%), hsl(${h} 18% 68%))` }}
           >
-            <span className="font-mono text-xs uppercase tracking-widest text-[#20262d]">
+            <span className="font-mono text-xs uppercase tracking-widest text-navy">
               {t(p.type)} · {p.brand}
             </span>
           </div>

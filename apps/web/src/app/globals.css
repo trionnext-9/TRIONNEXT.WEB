@@ -3,20 +3,23 @@
 
 @source '../../../../packages/ui/src';
 
-/* สีน้ำเงินเข้มสำหรับการ์ดเด่นและ footer (ตระกูลเดียวกับ primary) */
+/* Navy (#0F172A) สำหรับพื้นเข้ม: footer, โชว์รีล, หน้า login, การ์ดเด่น */
 @theme {
+  --color-navy: var(--tn-navy);
   --color-deep: var(--tn-deep);
   --color-deep-ink: var(--tn-deep-ink);
   --color-deep-muted: var(--tn-deep-muted);
 }
 
 /*
- * ชุดสีของหน้าเว็บลูกค้า (override tokens กลางจาก @trionnext/ui; admin ยังใช้ชุดเดิม)
- * Primary #2563EB · Accent (marquee) #EF4444 · Background #FFFFFF
+ * Color palette ของระบบ (override tokens กลางจาก @trionnext/ui — หลังบ้านใช้ชุดเดียวกัน)
+ * Blue (Primary) #2563EB 55% · Red (Accent / marquee) #EF4444 20% · White (Background) #FFFFFF 15% · Navy #0F172A 10%
  */
 :root {
   --tn-bg: #ffffff;
   --tn-surface: #ffffff;
+  --tn-ink: #0f172a;
+  --tn-navy: #0f172a;
   --tn-surface-2: #f1f5f9;
   --tn-line: #e2e8f0;
   --tn-primary: #2563eb;
@@ -24,7 +27,7 @@
   --tn-primary-soft: #dbeafe;
   --tn-marquee: #ef4444;
   --tn-marquee-soft: #fee2e2;
-  --tn-deep: #0b1f4f;
+  --tn-deep: #0f172a;
   --tn-deep-ink: #ffffff;
   --tn-deep-muted: #b6c6ea;
   /* โค้งมนขึ้นให้ดูเป็นมิตร */
@@ -35,20 +38,24 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --tn-primary: #60a5fa;
-    --tn-primary-ink: #0b1a33;
+    --tn-primary-ink: #0f172a;
     --tn-primary-soft: #172a4d;
     --tn-marquee: #f87171;
     --tn-marquee-soft: #3b1619;
-    --tn-deep: #0f2a66;
+    --tn-bg: #0f172a;
+    --tn-navy: #0f172a;
+    --tn-deep: #0f172a;
   }
 }
 :root[data-theme='dark'] {
   --tn-primary: #60a5fa;
-  --tn-primary-ink: #0b1a33;
+  --tn-primary-ink: #0f172a;
   --tn-primary-soft: #172a4d;
   --tn-marquee: #f87171;
   --tn-marquee-soft: #3b1619;
-  --tn-deep: #0f2a66;
+  --tn-bg: #0f172a;
+  --tn-navy: #0f172a;
+  --tn-deep: #0f172a;
 }
 
 @layer base {
@@ -79,5 +86,41 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ส่วนที่กว้างเต็มจอ (เช่น โชว์รีลหน้าแรก) */
+.full-bleed {
+  position: relative;
+  left: 50%;
+  width: 100vw;
+  translate: -50% 0;
+}
+
+/* แถบเมนูของลูกค้า (CustomerMenuDrawer) */
+@keyframes tn-slide-in {
+  from {
+    translate: -100% 0;
+  }
+}
+@keyframes tn-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ก้อนของเหลวบนหน้า login (MercuryBackdrop) */
+@keyframes tn-float {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(10vw, 20vh) scale(1.2);
+  }
+  66% {
+    transform: translate(-5vw, 10vh) scale(0.8);
+  }
+  100% {
+    transform: translate(5vw, -10vh) scale(1.1);
   }
 }

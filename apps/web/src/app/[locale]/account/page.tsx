@@ -29,16 +29,9 @@ export default async function AccountOverview({ params }: { params: Promise<{ lo
               <li key={m.key}>
                 <Link
                   href={m.href}
-                  className={`flex h-full flex-col gap-1 rounded-2xl border p-4 transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary ${
-                    m.ready ? 'border-line bg-surface' : 'border-dashed border-line bg-surface-2/60'
-                  }`}
+                  className="flex h-full flex-col gap-1 rounded-2xl border border-line bg-surface p-4 transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">{t(`items.${m.key}.label`)}</span>
-                    {m.ready ? null : (
-                      <span className="text-[11px] font-semibold text-muted">{t('soon')}</span>
-                    )}
-                  </span>
+                  <span className="font-semibold">{t(`items.${m.key}.label`)}</span>
                   <span className="text-xs text-muted">{t(`items.${m.key}.desc`)}</span>
                 </Link>
               </li>

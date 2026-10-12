@@ -1,4 +1,11 @@
-import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import {
+  type ArgumentsHost,
+  Catch,
+  type ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
 import { Prisma } from '@trionnext/db';
 import {
   type ApiErrorBody,
@@ -33,11 +40,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const requestId = String(req.id ?? res.getHeader('x-request-id') ?? '');
 
     const { status, body } = this.toBody(exception);
-    if (status >= 500) this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+    if (status >= 500)
+      this.logger.error(exception instanceof Error ? exception.stack : String(exception));
     res.status(status).json({ error: { ...body, requestId } } satisfies ApiErrorBody);
   }
 
-  private toBody(exception: unknown): { status: number; body: Omit<ApiErrorBody['error'], 'requestId'> } {
+  private toBody(exception: unknown): {
+    status: number;
+    body: Omit<ApiErrorBody['error'], 'requestId'>;
+  } {
     if (exception instanceof ApiException) {
       return {
         status: exception.getStatus(),
@@ -66,11 +77,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
       };
     }
     if (exception instanceof Prisma.PrismaClientKnownRequestError && exception.code === 'P2025') {
-      return { status: 404, body: { code: ErrorCode.NOT_FOUND, message: ERROR_MESSAGES_TH.NOT_FOUND } };
+      return {
+        status: 404,
+        body: { code: ErrorCode.NOT_FOUND, message: ERROR_MESSAGES_TH.NOT_FOUND },
+      };
     }
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
-      const code = STATUS_TO_CODE[status] ?? (status >= 500 ? ErrorCode.INTERNAL_ERROR : ErrorCode.VALIDATION_FAILED);
+      const code =
+        STATUS_TO_CODE[status] ??
+        (status >= 500 ? ErrorCode.INTERNAL_ERROR : ErrorCode.VALIDATION_FAILED);
       return { status, body: { code, message: ERROR_MESSAGES_TH[code] } };
     }
     return {

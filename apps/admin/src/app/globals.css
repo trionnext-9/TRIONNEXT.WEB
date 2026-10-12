@@ -9,10 +9,15 @@ body {
   font-family: var(--font-sans);
 }
 
-/* ชุดสีเดียวกับหน้าเว็บลูกค้า: Primary #2563EB · Accent #EF4444 · Background #FFFFFF */
+/* Color palette เดียวกับหน้าเว็บ: Blue #2563EB · Red #EF4444 · White #FFFFFF · Navy #0F172A */
+@theme {
+  --color-navy: var(--tn-navy);
+}
 :root {
   --tn-bg: #ffffff;
   --tn-surface: #ffffff;
+  --tn-ink: #0f172a;
+  --tn-navy: #0f172a;
   --tn-surface-2: #f1f5f9;
   --tn-line: #e2e8f0;
   --tn-primary: #2563eb;
@@ -23,17 +28,33 @@ body {
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
+    --tn-bg: #0f172a;
+    --tn-navy: #0f172a;
     --tn-primary: #60a5fa;
-    --tn-primary-ink: #0b1a33;
+    --tn-primary-ink: #0f172a;
     --tn-primary-soft: #172a4d;
     --tn-marquee: #f87171;
     --tn-marquee-soft: #3b1619;
   }
 }
 :root[data-theme='dark'] {
+  --tn-bg: #0f172a;
+  --tn-navy: #0f172a;
   --tn-primary: #60a5fa;
-  --tn-primary-ink: #0b1a33;
+  --tn-primary-ink: #0f172a;
   --tn-primary-soft: #172a4d;
   --tn-marquee: #f87171;
   --tn-marquee-soft: #3b1619;
+}
+
+/* แถบเมนูข้างหลังบ้าน: ปุ่ม ☰ (SidebarToggle) — มือถือปิดเป็นค่าเริ่มต้น, จอใหญ่เปิดเป็นค่าเริ่มต้น */
+@media (max-width: 47.99rem) {
+  html:not([data-admin-nav='open']) #admin-sidebar {
+    display: none;
+  }
+}
+@media (min-width: 48rem) {
+  html[data-admin-nav='closed'] #admin-sidebar {
+    display: none;
+  }
 }

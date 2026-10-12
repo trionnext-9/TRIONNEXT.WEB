@@ -14,7 +14,10 @@ export function SideLink({
   limited?: boolean;
   children: ReactNode;
 }) {
-  const active = usePathname() === href;
+  const pathname = usePathname();
+  // เมนูย่อย (เช่น /m/users/xxx) ยังไฮไลต์เมนูแม่
+  const active =
+    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
   return (
     <Link
       href={href}

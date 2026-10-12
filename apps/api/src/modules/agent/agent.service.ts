@@ -34,7 +34,8 @@ export class AgentService {
     if (!listing) throw new ApiException(ErrorCode.NOT_FOUND);
 
     const now = this.clock.now();
-    const accepting = (listing.status === 'OPEN' || listing.status === 'FULL') && listing.requestCloseAt > now;
+    const accepting =
+      (listing.status === 'OPEN' || listing.status === 'FULL') && listing.requestCloseAt > now;
     if (!accepting) throw new ApiException(ErrorCode.REQUESTS_CLOSED);
 
     if (!listing.allowedMethods.includes(input.bookingMethod)) {
@@ -45,7 +46,10 @@ export class AgentService {
 
     const maxPreferences = await this.settings.get('agent.maxPreferences');
     if (input.preferences.length > maxPreferences) {
-      throw new ApiException(ErrorCode.PREFERENCE_INVALID, `ระบุเงื่อนไขได้สูงสุด ${maxPreferences} ข้อ`);
+      throw new ApiException(
+        ErrorCode.PREFERENCE_INVALID,
+        `ระบุเงื่อนไขได้สูงสุด ${maxPreferences} ข้อ`,
+      );
     }
 
     const cheapestFace = Math.min(...listing.zones.map((z) => z.faceValueSatang));
@@ -54,7 +58,9 @@ export class AgentService {
 
     const prefs = input.preferences.map((p) => {
       const issue = (message: string) =>
-        new ApiException(ErrorCode.PREFERENCE_INVALID, `เงื่อนไขข้อ ${p.rank}: ${message}`, { rank: p.rank });
+        new ApiException(ErrorCode.PREFERENCE_INVALID, `เงื่อนไขข้อ ${p.rank}: ${message}`, {
+          rank: p.rank,
+        });
       const showtime = listing.showtimes.find((s) => s.id === p.showtimeId);
       if (!showtime) throw issue('ไม่พบรอบที่เลือก');
       const zone = p.zoneId ? listing.zones.find((z) => z.id === p.zoneId) : null;
@@ -93,7 +99,12 @@ export class AgentService {
         requestNo: r.requestNo,
         status: r.status,
         listing: r.listing
-          ? { slug: r.listing.slug, title: r.listing.title, venueName: r.listing.venueName, onSaleAt: r.listing.onSaleAt.toISOString() }
+          ? {
+              slug: r.listing.slug,
+              title: r.listing.title,
+              venueName: r.listing.venueName,
+              onSaleAt: r.listing.onSaleAt.toISOString(),
+            }
           : null,
         paidSatang: r.orders[0]?.totalSatang ?? null,
         decisionDeadline: r.decisionDeadline?.toISOString() ?? null,
@@ -118,20 +129,38 @@ export class AgentService {
     });
     if (!r) throw new ApiException(ErrorCode.NOT_FOUND);
 
-    const paidTicketSatang = r.orders.reduce((s, o) => s + (o.status === 'PENDING_PAYMENT' ? 0 : o.subtotalSatang), 0);
-    const paidFeeSatang = r.orders.reduce((s, o) => s + (o.status === 'PENDING_PAYMENT' ? 0 : o.feeSatang), 0);
+    const paidTicketSatang = r.orders.reduce(
+      (s, o) => s + (o.status === 'PENDING_PAYMENT' ? 0 : o.subtotalSatang),
+      0,
+    );
+    const paidFeeSatang = r.orders.reduce(
+      (s, o) => s + (o.status === 'PENDING_PAYMENT' ? 0 : o.feeSatang),
+      0,
+    );
     const policy = {
       feePercent: r.feePercent ?? (await this.settings.get('agent.feePercent')),
       minFeeSatang: await this.settings.get('agent.minFeeSatang'),
     };
 
-    const secured = r.attempts.find((a) => a.outcome === 'SECURED_RANK' && a.reviewStatus === 'APPROVED');
-    let settlement: { kind: 'SECURED' | 'FAILED'; refundSatang: number; feeSatang: number; ticketSatang?: number } | null =
-      null;
+    const secured = r.attempts.find(
+      (a) => a.outcome === 'SECURED_RANK' && a.reviewStatus === 'APPROVED',
+    );
+    let settlement: {
+      kind: 'SECURED' | 'FAILED';
+      refundSatang: number;
+      feeSatang: number;
+      ticketSatang?: number;
+    } | null = null;
     if (secured && secured.ticketPriceSatang != null && secured.quantity != null) {
-      const actualTicketSatang = secured.ticketPriceSatang * secured.quantity + (secured.platformFeeSatang ?? 0);
+      const actualTicketSatang =
+        secured.ticketPriceSatang * secured.quantity + (secured.platformFeeSatang ?? 0);
       const s = settleSecured({ paidTicketSatang, paidFeeSatang, actualTicketSatang }, policy);
-      settlement = { kind: 'SECURED', refundSatang: s.refundSatang, feeSatang: s.actualFeeSatang, ticketSatang: actualTicketSatang };
+      settlement = {
+        kind: 'SECURED',
+        refundSatang: s.refundSatang,
+        feeSatang: s.actualFeeSatang,
+        ticketSatang: actualTicketSatang,
+      };
     } else if (r.status === 'FAILED' || (r.status === 'REFUNDED' && !secured)) {
       const s = settleFailed({ paidTicketSatang, paidFeeSatang });
       settlement = { kind: 'FAILED', refundSatang: s.refundSatang, feeSatang: s.keptFeeSatang };
@@ -171,7 +200,11 @@ export class AgentService {
         allowPartial: p.allowPartial,
         minQuantity: p.minQuantity,
       })),
-      payment: { paidTicketSatang, paidFeeSatang, paidTotalSatang: paidTicketSatang + paidFeeSatang },
+      payment: {
+        paidTicketSatang,
+        paidFeeSatang,
+        paidTotalSatang: paidTicketSatang + paidFeeSatang,
+      },
       result: secured
         ? {
             matchedRank: secured.matchedRank,
@@ -190,7 +223,12 @@ export class AgentService {
           ? (alternative.alternativeDetail as Record<string, unknown>)
           : null,
       settlement,
-      tickets: r.tickets.map((t) => ({ id: t.id, zoneLabel: t.zoneLabel, seatLabel: t.seatLabel, status: t.status })),
+      tickets: r.tickets.map((t) => ({
+        id: t.id,
+        zoneLabel: t.zoneLabel,
+        seatLabel: t.seatLabel,
+        status: t.status,
+      })),
       messages: r.messages.map((m) => ({
         id: m.id,
         senderType: m.senderType,

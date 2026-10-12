@@ -56,8 +56,8 @@ Cursor-based: `?limit=20&cursor=<opaque>` → `{ "data": [...], "nextCursor": ".
 | --- | --- | --- | --- |
 | POST | `/auth/register` | Public | email, password, displayName, consents[] |
 | POST | `/auth/login` | Public | email + password |
-| GET | `/auth/oauth/:provider/start` | Public | provider = `google` \| `line` (PKCE + state) |
-| GET | `/auth/oauth/:provider/callback` | Public | สร้าง/ผูกบัญชี → redirect web พร้อม session |
+| POST | `/auth/oauth/:provider/start` | Public (เรียกจาก server ของเว็บ) | body `{redirectUri}` → `{url, state, nonce, codeVerifier}` (PKCE S256); เว็บเก็บ state/nonce/verifier ใน cookie httpOnly แล้ว redirect ไป provider — ทำแล้ว: `google` |
+| POST | `/auth/oauth/:provider/callback` | Public (เรียกจาก server ของเว็บ) | provider redirect กลับมาที่เว็บ `/auth/callback/[provider]` → เว็บตรวจ state แล้วส่ง `{code, codeVerifier, nonce, redirectUri}` มาแลก; สร้างบัญชีใหม่ / login บัญชีที่ผูกแล้ว; อีเมลที่มีบัญชีอยู่แล้ว → `ACCOUNT_LINK_REQUIRED` (ไม่ผูกอัตโนมัติ ตาม 06 §3) |
 | POST | `/auth/refresh` | cookie | rotate refresh token; reuse → revoke ทั้ง family |
 | POST | `/auth/logout` | Auth | |
 | POST | `/auth/forgot-password` / `/auth/reset-password` | Public | ตอบ 200 เสมอ (ไม่บอกว่ามีอีเมลไหม) |

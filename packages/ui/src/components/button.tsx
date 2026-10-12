@@ -12,7 +12,7 @@ export const buttonVariants = cva(
         primary: 'bg-primary text-primary-ink hover:bg-primary/90',
         secondary: 'border border-primary bg-surface text-primary hover:bg-primary-soft',
         ghost: 'text-primary hover:bg-primary-soft',
-        marquee: 'bg-marquee text-[#1a1300] hover:bg-marquee/90',
+        marquee: 'bg-marquee text-navy hover:bg-marquee/90',
         danger: 'bg-danger text-white hover:bg-danger/90',
       },
       size: { sm: 'min-h-9 px-3 text-xs', md: '', lg: 'min-h-12 px-6 text-base' },
