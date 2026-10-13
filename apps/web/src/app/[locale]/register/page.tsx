@@ -44,24 +44,35 @@ export default async function RegisterPage({
         <div className="relative z-10 mx-auto max-w-[30rem] px-5 py-12 sm:py-16">
           <div className="flex flex-col rounded-[1.75rem] border border-navy/10 bg-white/85 p-6 shadow-[0_30px_60px_-30px_rgba(15,23,42,0.35)] backdrop-blur-xl sm:p-8">
             <header className="mb-8 flex flex-col items-center gap-3 text-center">
+              {/* ตัวอักษรชุดเดียวกับหัวข้อ "สมัครสมาชิก" (หนา + ไล่สี Navy → Blue) แต่เล็กกว่า */}
+              <span className="bg-gradient-to-r from-navy to-primary bg-clip-text text-2xl font-extrabold leading-[1.3] tracking-tight text-transparent">
+                {t('welcome')}
+              </span>
               <Link
                 href="/"
-                className="mb-6 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
               >
                 <Image
-                  src="/brand/trion-next-logo.png"
+                  src="/brand/trion-next-logo-v2.png"
                   alt="Trion Next"
-                  width={613}
+                  width={687}
                   height={240}
                   className="h-14 w-auto"
                 />
               </Link>
-              <h1 className="whitespace-nowrap pt-2 text-5xl font-extrabold leading-[1.2] tracking-tight">
+              {/* สโลแกนแบรนด์ (ภาษาอังกฤษทั้งสองภาษา) + คำอธิบายใต้สโลแกน ใต้โลโก้ */}
+              <div className="mb-4 mt-3 flex flex-col items-center gap-1">
+                <p className="text-xl font-semibold tracking-wide text-primary">{t('slogan')}</p>
+                <p className="bg-gradient-to-r from-navy to-primary bg-clip-text text-sm text-transparent">
+                  {t('sloganDescription')}
+                </p>
+              </div>
+              <h1 className="whitespace-nowrap pt-2 text-[2.75rem] font-extrabold leading-[1.2] tracking-tight">
                 <span className="bg-gradient-to-r from-navy to-primary bg-clip-text text-transparent">
                   {t('title')}
                 </span>
               </h1>
-              <p className="max-w-[36ch] text-sm text-navy/70">{t('lead')}</p>
+              <p className="text-balance text-sm text-navy/70">{t('lead')}</p>
             </header>
 
             {message ? (

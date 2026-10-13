@@ -78,7 +78,14 @@
     "d": "d",
     "h": "h",
     "m": "m",
-    "s": "s"
+    "s": "s",
+    "realRoundIn": "Countdown to the real ticket round",
+    "realRoundOpened": "The ticket round has opened",
+    "days": "days",
+    "hours": "hrs",
+    "minutes": "min",
+    "seconds": "sec",
+    "timerLabel": "{d} days {h} hours {m} minutes {s} seconds left"
   },
   "home": {
     "heroTitle": "Rank up to 4 choices. Our team books them for you on sale day.",
@@ -122,7 +129,12 @@
     "fee": "{percent}% service fee",
     "platform": "Booked on {name}",
     "showDate": "Show date",
-    "posterAlt": "Poster for {title}"
+    "posterAlt": "Poster for {title}",
+    "queueLeft": "{left}/{total} slots left",
+    "onSaleLine": "Tickets on sale: {when}",
+    "showOn": "Show {when}",
+    "requestCta": "Request tickets",
+    "viewDetails": "View event details"
   },
   "events": {
     "title": "Events we book for",
@@ -505,8 +517,11 @@
     }
   },
   "register": {
+    "welcome": "Welcome to",
+    "slogan": "The name behind the name",
+    "sloganDescription": "The name behind every success",
     "title": "Sign up",
-    "lead": "Create an account to book tickets, rent cameras, and buy or resell tickets.",
+    "lead": "Sign up to book tickets, rent cameras, buy or resell tickets, and track every request in one account.",
     "google": "Sign up with Google",
     "name": "Display name",
     "namePlaceholder": "e.g. Mintra",

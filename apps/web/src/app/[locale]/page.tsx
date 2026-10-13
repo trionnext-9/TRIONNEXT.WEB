@@ -2,15 +2,15 @@ import { getLocale, getTranslations, setRequestLocale } from 'next-intl/server';
 import { type ReactNode } from 'react';
 
 import { ListingCard } from '@/components/listing-card';
-import { Poster } from '@/components/poster';
 import { Rail } from '@/components/rail';
 import { RentalCard } from '@/components/rental-card';
 import { ResaleCard } from '@/components/resale-card';
 import { Section } from '@/components/section';
 import { ShowreelSpiral, type ShowreelEvent } from '@/components/showreel-spiral';
+import { UpcomingEventCard } from '@/components/upcoming-event-card';
 import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
-import { date, dayMonth, time } from '@/lib/format';
+import { date } from '@/lib/format';
 import { type HomeData, type ListingSummary, type Page } from '@/lib/types';
 
 /** ไอคอนเส้นเรียบๆ (ตกแต่งเท่านั้น) */
@@ -55,7 +55,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations('home');
-  const tl = await getTranslations('listing');
   const tn = await getTranslations('nav');
   const tc = await getTranslations('common');
   const tst = await getTranslations('status');
@@ -296,7 +295,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </ol>
       </section>
 
-      {/* 3. Event เร็วๆ นี้ — การ์ดโปสเตอร์เลื่อนแนวนอน */}
+      {/* 3. Event เร็วๆ นี้ — การ์ดเลื่อนแนวนอน: คิวที่เหลือ + นับถอยหลังเปิดรอบกดจริง */}
       <Section
         id="upcoming"
         title={t('upcomingTitle')}
@@ -305,49 +304,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         hrefLabel={tc('viewAll')}
       >
         <Rail label={t('upcomingTitle')}>
-          {home.upcomingEvents.map((l) => {
-            const d = l.firstShowAt ? dayMonth(l.firstShowAt, locale) : null;
-            return (
-              <article
-                key={l.id}
-                className="relative flex h-full w-64 flex-col overflow-hidden rounded-[1.5rem] border border-line bg-surface transition-shadow focus-within:shadow-lg hover:shadow-lg sm:w-72 lg:w-[16.75rem]"
-              >
-                <div className="relative aspect-[4/3]">
-                  <Poster
-                    seed={l.slug}
-                    headline={l.artists[0] ?? l.title}
-                    label={tl('posterAlt', { title: l.title })}
-                  />
-                  {d ? (
-                    <span className="absolute left-3 top-3 flex flex-col items-center rounded-2xl bg-surface px-3 py-1.5 font-mono leading-tight text-ink shadow-md">
-                      <span className="text-[10px] uppercase text-muted">{d.weekday}</span>
-                      <span className="font-display text-xl font-bold text-primary">{d.day}</span>
-                      <span className="text-[10px] uppercase">{d.month}</span>
-                    </span>
-                  ) : null}
-                  <span className="absolute right-3 top-3 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">
-                    {statusOf(l)}
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col gap-1 p-4">
-                  <h3 className="font-display font-semibold leading-snug text-balance">
-                    <Link
-                      href={`/events/${l.slug}`}
-                      className="after:absolute after:inset-0 focus-visible:outline-none"
-                    >
-                      {l.title}
-                    </Link>
-                  </h3>
-                  <p className="truncate text-xs text-muted">
-                    {l.venueName} · {l.firstShowAt ? time(l.firstShowAt, locale) : ''}
-                  </p>
-                  <p className="mt-auto pt-2 text-xs text-muted">
-                    {tl('platform', { name: l.platformName })}
-                  </p>
-                </div>
-              </article>
-            );
-          })}
+          {home.upcomingEvents.map((l) => (
+            <UpcomingEventCard key={l.id} listing={l} statusLabel={statusOf(l)} now={now} />
+          ))}
         </Rail>
       </Section>
 

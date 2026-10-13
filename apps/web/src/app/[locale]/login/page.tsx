@@ -125,9 +125,9 @@ export default async function LoginPage({
                   className="mb-6 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
                 >
                   <Image
-                    src="/brand/trion-next-logo.png"
+                    src="/brand/trion-next-logo-v2.png"
                     alt="Trion Next"
-                    width={613}
+                    width={687}
                     height={240}
                     className="h-14 w-auto"
                   />
