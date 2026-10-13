@@ -78,14 +78,7 @@
     "d": "d",
     "h": "h",
     "m": "m",
-    "s": "s",
-    "realRoundIn": "Countdown to the real ticket round",
-    "realRoundOpened": "The ticket round has opened",
-    "days": "days",
-    "hours": "hrs",
-    "minutes": "min",
-    "seconds": "sec",
-    "timerLabel": "{d} days {h} hours {m} minutes {s} seconds left"
+    "s": "s"
   },
   "home": {
     "heroTitle": "Rank up to 4 choices. Our team books them for you on sale day.",
@@ -94,6 +87,8 @@
     "openSub": "Sorted by organizer on-sale date",
     "upcomingTitle": "Coming up",
     "upcomingSub": "Sorted by show date",
+    "upcomingEmptyTitle": "No upcoming events yet",
+    "upcomingEmptyBody": "Browse all events we book for, or send us a link to an event you want booked.",
     "stepsTitle": "Book through us in 4 steps",
     "step1Title": "Pick an event",
     "step1Body": "See showtimes, zones, face values and how many requests we can still take.",
@@ -131,8 +126,6 @@
     "showDate": "Show date",
     "posterAlt": "Poster for {title}",
     "queueLeft": "{left}/{total} slots left",
-    "onSaleLine": "Tickets on sale: {when}",
-    "showOn": "Show {when}",
     "requestCta": "Request tickets",
     "viewDetails": "View event details"
   },

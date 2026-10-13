@@ -300,12 +300,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         id="upcoming"
         title={t('upcomingTitle')}
         sub={t('upcomingSub')}
-        href="/events"
+        href="/upcoming"
         hrefLabel={tc('viewAll')}
       >
         <Rail label={t('upcomingTitle')}>
           {home.upcomingEvents.map((l) => (
-            <UpcomingEventCard key={l.id} listing={l} statusLabel={statusOf(l)} now={now} />
+            <UpcomingEventCard key={l.id} listing={l} statusLabel={statusOf(l)} />
           ))}
         </Rail>
       </Section>

@@ -10,7 +10,6 @@ import { hueOf } from '@/lib/format';
 export function Poster({
   seed,
   headline,
-  kicker,
   sub,
   label,
   size = 'md',
@@ -18,9 +17,8 @@ export function Poster({
   children,
 }: {
   seed: string;
-  headline: string;
-  /** ข้อความเล็กเหนือชื่อ เช่น วันเปิดขายบัตร */
-  kicker?: string;
+  /** ชื่อตัวใหญ่บนโปสเตอร์ — ไม่ใส่ได้ถ้าแสดงชื่อนอกโปสเตอร์ */
+  headline?: string;
   sub?: string;
   label: string;
   size?: 'sm' | 'md' | 'lg';
@@ -51,21 +49,13 @@ export function Poster({
           maskImage: 'linear-gradient(200deg, black, transparent 70%)',
         }}
       />
-      {kicker ? (
-        <>
-          {/* เงาไล่ดำด้านล่างให้ตัวหนังสือเล็กอ่านออกบนทุกสีโปสเตอร์ */}
-          <div
-            aria-hidden
-            className="absolute inset-x-0 bottom-0 -z-10 h-3/4 bg-gradient-to-t from-black/55 to-transparent"
-          />
-          <span className="mb-1 text-xs font-medium">{kicker}</span>
-        </>
+      {headline ? (
+        <span
+          className={`font-display font-bold uppercase leading-[0.95] tracking-tight text-balance ${text}`}
+        >
+          {headline}
+        </span>
       ) : null}
-      <span
-        className={`font-display font-bold uppercase leading-[0.95] tracking-tight text-balance ${text}`}
-      >
-        {headline}
-      </span>
       {sub ? <span className="mt-1 text-xs font-medium opacity-85">{sub}</span> : null}
       {children}
     </div>

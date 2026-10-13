@@ -37,7 +37,7 @@ export function Rail({ label, children }: { label: string; children: ReactNode }
         ref={track}
         aria-label={label}
         onScroll={update}
-        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mx-4 -mb-1 -mt-3 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {Children.toArray(children).map((child, i) => (
           <li key={i} className="shrink-0 snap-start">
