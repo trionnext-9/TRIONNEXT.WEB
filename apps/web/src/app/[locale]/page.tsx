@@ -1,7 +1,6 @@
 import { getLocale, getTranslations, setRequestLocale } from 'next-intl/server';
 import { type ReactNode } from 'react';
 
-import { ListingCard } from '@/components/listing-card';
 import { Rail } from '@/components/rail';
 import { RentalCard } from '@/components/rental-card';
 import { ResaleCard } from '@/components/resale-card';
@@ -62,7 +61,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     api<HomeData>('/home'),
     api<Page<ListingSummary>>('/events'),
   ]);
-  const now = Date.now();
   const searchAction = (await getLocale()) === 'th' ? '/search' : `/${locale}/search`;
   const statusOf = (l: ListingSummary) =>
     tst(l.status === 'OPEN' && l.nearlyFull ? 'NEARLY_FULL' : l.status);
@@ -310,22 +308,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </Rail>
       </Section>
 
-      {/* 4. งานที่เปิดรับฝากกด (ใกล้เปิดขาย) */}
-      <Section
-        id="open"
-        title={t('openTitle')}
-        sub={t('openSub')}
-        href="/events?status=open"
-        hrefLabel={tc('viewAll')}
-      >
-        <div className="grid gap-4 md:grid-cols-2">
-          {home.openForRequests.map((l) => (
-            <ListingCard key={l.id} listing={l} now={now} />
-          ))}
-        </div>
-      </Section>
-
-      {/* 5. บัตรกำลังฝากขาย */}
+      {/* 4. บัตรกำลังฝากขาย (เอาส่วน "งานที่เปิดรับฝากกด" ออกตามที่ผู้ใช้ขอ 2026-10-14) */}
       <Section
         id="resale"
         title={t('resaleTitle')}
@@ -340,7 +323,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </Section>
 
-      {/* 6. กล้องแนะนำ */}
+      {/* 5. กล้องแนะนำ */}
       <Section
         id="rentals"
         title={t('rentalTitle')}

@@ -23,6 +23,10 @@ export function date(iso: string, locale: string) {
   );
 }
 
+export function monthYear(iso: string, locale: string) {
+  return new Intl.DateTimeFormat(tag(locale), { timeZone: tz, month: 'long', year: 'numeric' }).format(new Date(iso));
+}
+
 export function dayMonth(iso: string, locale: string) {
   const d = new Date(iso);
   const day = new Intl.DateTimeFormat(tag(locale), { timeZone: tz, day: 'numeric' }).format(d);

@@ -83,8 +83,6 @@
   "home": {
     "heroTitle": "Rank up to 4 choices. Our team books them for you on sale day.",
     "heroCta": "See open events",
-    "openTitle": "Taking requests",
-    "openSub": "Sorted by organizer on-sale date",
     "upcomingTitle": "Coming up",
     "upcomingSub": "Sorted by show date",
     "upcomingEmptyTitle": "No upcoming events yet",
@@ -980,5 +978,34 @@
       "ended": "Expired",
       "signOutOthers": "Sign out other devices"
     }
+  },
+  "upcoming": {
+    "panelLabel": "Search and filter events",
+    "searchLabel": "Search events",
+    "searchPlaceholder": "Search by event, artist or venue",
+    "clearSearch": "Clear search",
+    "statusLabel": "Request status",
+    "all": "All",
+    "type": "Event type",
+    "typeAll": "All types",
+    "province": "Province",
+    "provinceAll": "All provinces",
+    "month": "Show month",
+    "monthAll": "Any month",
+    "sortLabel": "Sort",
+    "sort_soon": "Soonest show",
+    "sort_late": "Latest show",
+    "sort_price": "Lowest price",
+    "resultCount": "{count, plural, one {<b>#</b> event} other {<b>#</b> events}}",
+    "clear": "Clear filters",
+    "noMatchTitle": "No events match these filters",
+    "noMatchBody": "Try a different search, or clear the filters to see every event."
+  },
+  "eventType": {
+    "CONCERT": "Concert",
+    "FESTIVAL": "Festival",
+    "SPORT": "Sport",
+    "EXHIBITION": "Exhibition",
+    "OTHER": "Other"
   }
 }
