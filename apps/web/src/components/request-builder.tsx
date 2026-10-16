@@ -8,10 +8,11 @@ import {
   bahtToSatang,
   formatTHB,
 } from '@trionnext/shared';
-import { Button, Input, Select } from '@trionnext/ui';
+import { Button, Input } from '@trionnext/ui';
+import { Dropdown } from '@trionnext/ui/client';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
-import { useFieldArray, useForm, useWatch } from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 
 import { type ListingDetail } from '@/lib/types';
 
@@ -76,7 +77,7 @@ export function RequestBuilder({ listing }: { listing: ListingDetail }) {
       new Date(iso),
     );
   const firstZone = listing.zones[0];
-  const { control, register } = useForm<FormValues>({
+  const { control, register, setValue } = useForm<FormValues>({
     defaultValues: {
       bookingMethod: listing.allowedMethods[0] ?? 'COMPANY_ACCOUNT',
       prefs: [
@@ -92,7 +93,7 @@ export function RequestBuilder({ listing }: { listing: ListingDetail }) {
       ],
     },
   });
-  const { fields, append, remove, move } = useFieldArray({ control, name: 'prefs' });
+  const { fields, append } = useFieldArray({ control, name: 'prefs' });
   const values = useWatch({ control }) as FormValues;
   const body = useMemo(() => toQuoteBody(listing.id, values), [listing.id, values]);
   // debounce เป็น string เพื่อให้ React ตัด re-render ที่ค่าเท่าเดิม
@@ -136,59 +137,73 @@ export function RequestBuilder({ listing }: { listing: ListingDetail }) {
               <li key={field.id} className="rounded-lg border border-line bg-surface">
                 <div className="flex items-center justify-between gap-2 border-b border-dashed border-line px-4 py-2">
                   <h2 className="flex items-center gap-2 font-display font-semibold">
-                    <span className="grid size-7 place-items-center rounded-full bg-ink font-mono text-sm text-bg">{rank}</span>
+                    <span className="grid size-7 place-items-center rounded-full bg-primary font-mono text-sm text-primary-ink">{rank}</span>
                     {t('pref', { rank })}
                   </h2>
-                  <div className="flex items-center gap-1">
-                    <Button type="button" variant="ghost" size="sm" disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={t('moveUp', { rank })}>
-                      ↑
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={i === fields.length - 1}
-                      onClick={() => move(i, i + 1)}
-                      aria-label={t('moveDown', { rank })}
-                    >
-                      ↓
-                    </Button>
-                    <Button type="button" variant="ghost" size="sm" disabled={fields.length === 1} onClick={() => remove(i)} aria-label={t('remove', { rank })}>
-                      ✕
-                    </Button>
-                  </div>
+                  {/* เอาปุ่มเลื่อนขึ้น/ลง/ลบเงื่อนไข (↑ ↓ ✕) ออกตามที่ผู้ใช้ขอ 2026-10-14 */}
                 </div>
                 <div className="grid gap-3 p-4 sm:grid-cols-2">
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="font-semibold">{t('showtime')}</span>
-                    <Select {...register(`prefs.${i}.showtimeId`)}>
-                      {listing.showtimes.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.label} · {showDate(s.startsAt)}
-                        </option>
-                      ))}
-                    </Select>
+                    <Controller
+                      control={control}
+                      name={`prefs.${i}.showtimeId`}
+                      render={({ field: f }) => (
+                        <Dropdown
+                          ref={f.ref}
+                          value={f.value}
+                          onValueChange={f.onChange}
+                          onBlur={f.onBlur}
+                          options={listing.showtimes.map((s) => ({
+                            value: s.id,
+                            label: `${s.label} · ${showDate(s.startsAt)}`,
+                          }))}
+                        />
+                      )}
+                    />
                   </label>
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="font-semibold">{t('zone')}</span>
-                    <Select {...register(`prefs.${i}.zoneId`)}>
-                      {listing.zones.map((z) => (
-                        <option key={z.id} value={z.id}>
-                          {z.name} · {formatTHB(z.faceValueSatang, { compact: true })}
-                        </option>
-                      ))}
-                      <option value="">{t('anyZone')}</option>
-                    </Select>
+                    <Controller
+                      control={control}
+                      name={`prefs.${i}.zoneId`}
+                      render={({ field: f }) => (
+                        <Dropdown
+                          ref={f.ref}
+                          value={f.value}
+                          onValueChange={f.onChange}
+                          onBlur={f.onBlur}
+                          options={[
+                            ...listing.zones.map((z) => ({
+                              value: z.id,
+                              label: `${z.name} · ${formatTHB(z.faceValueSatang, { compact: true })}`,
+                            })),
+                            { value: '', label: t('anyZone') },
+                          ]}
+                        />
+                      )}
+                    />
                   </label>
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="font-semibold">{t('quantity')}</span>
-                    <Select {...register(`prefs.${i}.quantity`, { valueAsNumber: true })}>
-                      {quantities.map((q) => (
-                        <option key={q} value={q}>
-                          {q}
-                        </option>
-                      ))}
-                    </Select>
+                    <Controller
+                      control={control}
+                      name={`prefs.${i}.quantity`}
+                      render={({ field: f }) => (
+                        <Dropdown
+                          ref={f.ref}
+                          value={String(f.value)}
+                          onValueChange={(v) => {
+                            const q = Number(v);
+                            f.onChange(q);
+                            // ลดจำนวนใบต่ำกว่าขั้นต่ำที่เลือกไว้ → ลดขั้นต่ำตาม (ไม่ให้ค่าขั้นต่ำเกินจำนวนใบ)
+                            if (Number(pref?.minQuantity) > q) setValue(`prefs.${i}.minQuantity`, q);
+                          }}
+                          onBlur={f.onBlur}
+                          options={quantities.map((q) => ({ value: String(q), label: String(q) }))}
+                        />
+                      )}
+                    />
                   </label>
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="font-semibold">{t('maxPrice')}</span>
@@ -206,13 +221,22 @@ export function RequestBuilder({ listing }: { listing: ListingDetail }) {
                     {pref?.allowPartial ? (
                       <label className="flex items-center gap-2">
                         <span>{t('minQty')}</span>
-                        <Select className="w-20" {...register(`prefs.${i}.minQuantity`, { valueAsNumber: true })}>
-                          {quantities.filter((q) => q <= Number(pref.quantity)).map((q) => (
-                            <option key={q} value={q}>
-                              {q}
-                            </option>
-                          ))}
-                        </Select>
+                        <Controller
+                          control={control}
+                          name={`prefs.${i}.minQuantity`}
+                          render={({ field: f }) => (
+                            <Dropdown
+                              ref={f.ref}
+                              className="w-20"
+                              value={String(f.value)}
+                              onValueChange={(v) => f.onChange(Number(v))}
+                              onBlur={f.onBlur}
+                              options={quantities
+                                .filter((q) => q <= Number(pref.quantity))
+                                .map((q) => ({ value: String(q), label: String(q) }))}
+                            />
+                          )}
+                        />
                       </label>
                     ) : null}
                   </div>

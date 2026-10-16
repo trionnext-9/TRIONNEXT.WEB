@@ -23,6 +23,14 @@ export function date(iso: string, locale: string) {
   );
 }
 
+/** ช่วงวัน เช่น "29–30 ต.ค. 2569" — วันเดียวกันได้วันเดียว */
+export function dateRange(fromIso: string, toIso: string, locale: string) {
+  return new Intl.DateTimeFormat(tag(locale), { timeZone: tz, day: 'numeric', month: 'short', year: 'numeric' }).formatRange(
+    new Date(fromIso),
+    new Date(toIso),
+  );
+}
+
 export function monthYear(iso: string, locale: string) {
   return new Intl.DateTimeFormat(tag(locale), { timeZone: tz, month: 'long', year: 'numeric' }).format(new Date(iso));
 }

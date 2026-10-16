@@ -26,6 +26,7 @@ export default async function NewRequestPage({
   if (!slug) notFound();
   const t = await getTranslations('builder');
   const tc = await getTranslations('countdown');
+  const tcm = await getTranslations('common');
   let listing: ListingDetail;
   try {
     listing = await api<ListingDetail>(`/events/${encodeURIComponent(slug)}`, { revalidate: false });
@@ -37,11 +38,27 @@ export default async function NewRequestPage({
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <Link href={`/events/${listing.slug}`} className="text-sm text-muted hover:text-ink">
-          ← {listing.title}
+        {/* ปุ่มย้อนกลับเป็นลูกศรสีฟ้าอย่างเดียว ไม่มีชื่องาน (ผู้ใช้ขอ 2026-10-14) — ชื่องานอยู่ใน aria-label ให้ screen reader */}
+        <Link
+          href={`/events/${listing.slug}`}
+          aria-label={`${tcm('back')}: ${listing.title}`}
+          className="-ml-2.5 grid size-11 place-items-center rounded-full text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-6"
+          >
+            <path d="M19 12H5M11 6l-6 6 6 6" />
+          </svg>
         </Link>
         <h1 className="font-display text-3xl font-bold">{t('title')}</h1>
-        <p className="max-w-[65ch] text-muted">{t('intro')}</p>
+        {/* ข้อความอธิบายการเรียงเงื่อนไข (builder.intro) ย้ายไปเป็น popup ตอนกด "ฝากกดบัตรงานนี้" ในหน้างาน (ผู้ใช้ขอ 2026-10-14) */}
         <p className="font-mono text-xs text-muted">
           {tc('onSaleAt')} {dateTime(listing.onSaleAt, locale)} · {tc('closesIn')} {dateTime(listing.requestCloseAt, locale)}
         </p>

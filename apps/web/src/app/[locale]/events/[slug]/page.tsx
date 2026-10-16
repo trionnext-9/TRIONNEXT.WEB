@@ -1,17 +1,32 @@
-import { quoteAgentRequest } from '@trionnext/shared';
 import { Button, EmptyState } from '@trionnext/ui';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { Fragment } from 'react';
 
-import { CapacityMeter } from '@/components/capacity-meter';
-import { Countdown } from '@/components/countdown';
 import { Poster } from '@/components/poster';
+import { RequestCta } from '@/components/request-cta';
 import { ResaleCard } from '@/components/resale-card';
-import { ListingStatusBadge } from '@/components/status-badge';
-import { Link } from '@/i18n/navigation';
 import { api, ApiError } from '@/lib/api';
-import { date, dateTime, money, time } from '@/lib/format';
+import { date, dateRange, dateTime, money, time } from '@/lib/format';
 import { type ListingDetail, type Page, type ResaleItem } from '@/lib/types';
+
+/** หัวข้อข้อมูลงานทุกจุดบนหน้านี้ (วันที่แสดง, ปิดรับเมื่อ, ผู้จัดเปิดขายใน ฯลฯ) ใช้ขนาดและสีเดียวกัน */
+const INFO_LABEL = 'text-sm font-semibold text-ink';
+/** เยื้องข้อมูลงานและปุ่มเข้าเท่าระยะในกรอบวันที่ (p-4 + เส้นขอบ 1px) ให้ตัวอักษรตรงคอลัมน์กับในกรอบ — กรอบกว้างเต็มคอลัมน์ (ผู้ใช้ขอ 2026-10-16) */
+const INFO_INSET = 'px-[17px]';
+
+/**
+ * ตัดบรรทัดที่เว้นวรรคก่อน: เบราว์เซอร์ตัดคำไทยด้วยพจนานุกรม ชื่อที่ไม่รู้จักจึงขาดกลางคำ (เช่น "ยูเนี่ยนม | อลล์")
+ * — แต่ละคำขึ้นบรรทัดใหม่ทั้งคำถ้าพอดีคอลัมน์ ถ้าคำยาวเกินคอลัมน์ค่อยตัดในคำตามปกติ (มือถือ 2 คอลัมน์, ผู้ใช้ขอ 2026-10-16)
+ */
+function KeepWords({ text }: { text: string }) {
+  return text.split(' ').map((word, i) => (
+    <Fragment key={i}>
+      {i > 0 ? ' ' : null}
+      <span className="inline-block max-w-full">{word}</span>
+    </Fragment>
+  ));
+}
 
 async function load(slug: string) {
   try {
@@ -38,25 +53,19 @@ export default async function EventDetailPage({ params }: { params: Promise<{ lo
   const t = await getTranslations('event');
   const tc = await getTranslations('countdown');
   const tl = await getTranslations('listing');
-  const now = Date.now();
   const accepting = l.status === 'OPEN';
 
-  // ตัวอย่างยอด: โซนถูกที่สุด 2 ใบ คำนวณด้วยสูตรเดียวกับ /agent/quote
-  const cheapest = [...l.zones].sort((a, b) => a.faceValueSatang - b.faceValueSatang)[0];
-  const example = cheapest
-    ? quoteAgentRequest(
-        [
-          {
-            rank: 1,
-            label: cheapest.name,
-            quantity: 2,
-            maxPricePerTicketSatang: cheapest.faceValueSatang,
-            platformFeePerTicketSatang: cheapest.platformFeeSatang,
-          },
-        ],
-        { feePercent: l.feePercent, minFeeSatang: l.minFeeSatang },
-      )
-    : null;
+  // ข้อมูลงาน: วันที่แสดง · สถานที่แสดง · วันเปิดจำหน่าย · ราคาบัตร (ผู้ใช้ขอ 2026-10-14)
+  const starts = l.showtimes.map((s) => s.startsAt).sort();
+  const firstShow = starts[0] ?? l.firstShowAt;
+  const lastShow = starts.at(-1) ?? l.lastShowAt ?? firstShow;
+  const prices = [...new Set(l.zones.map((z) => z.faceValueSatang))].sort((a, b) => b - a);
+  const info = [
+    { key: 'showDate', value: firstShow && lastShow ? dateRange(firstShow, lastShow, locale) : null },
+    { key: 'venue', value: `${l.venueName} · ${l.province}` },
+    { key: 'onSale', value: dateTime(l.onSaleAt, locale) },
+    { key: 'ticketPrices', value: prices.length ? prices.map((p) => money(p, true)).join(' / ') : null },
+  ] as const;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -74,63 +83,52 @@ export default async function EventDetailPage({ params }: { params: Promise<{ lo
 
       <header className="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="aspect-[4/5] max-w-full overflow-hidden rounded-lg">
-          <Poster
-            seed={l.slug}
-            headline={l.artists[0] ?? l.title}
-            sub={l.firstShowAt ? date(l.firstShowAt, locale) : undefined}
-            label={tl('posterAlt', { title: l.title })}
-            size="lg"
-          />
+          {/* โปสเตอร์เปล่า ไม่มีชื่อศิลปิน/วันที่บนรูป — ชื่องานอยู่ที่หัวข้อด้านข้างแล้ว (ผู้ใช้ขอ 2026-10-16) */}
+          <Poster seed={l.slug} label={tl('posterAlt', { title: l.title })} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <ListingStatusBadge status={l.status} nearlyFull={l.nearlyFull} />
-            <span className="text-sm text-muted">{tl('platform', { name: l.platform.name })}</span>
-          </div>
+          {/* ไม่มีป้ายสถานะและ "กดบน {แพลตฟอร์ม}" เหนือชื่องาน (ผู้ใช้ขอ 2026-10-14) */}
           <h1 className="font-display text-3xl font-bold sm:text-4xl">{l.title}</h1>
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-xs font-semibold uppercase tracking-wider text-muted">{t('artists')}</dt>
-              <dd>{l.artists.join(', ')}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-semibold uppercase tracking-wider text-muted">{t('venue')}</dt>
-              <dd>
-                {l.venueName} · {l.province}
-              </dd>
-            </div>
+          {/* ระยะห่างแนวนอน gap-x-4 เท่ากับในกรอบวันที่ คอลัมน์ขวาจึงตรงกัน */}
+          <dl className={`grid gap-x-4 gap-y-3 text-sm grid-cols-2 ${INFO_INSET}`}>
+            {info.map(({ key, value }) =>
+              value ? (
+                // หัวข้อกับข้อมูลขนาดเท่ากัน: หัวข้อสีดำ ข้อมูลสีเทา (ผู้ใช้ขอ 2026-10-14)
+                <div key={key}>
+                  <dt className={INFO_LABEL}>{t(key)}</dt>
+                  <dd className="text-muted tabular-nums">
+                    <KeepWords text={value} />
+                  </dd>
+                </div>
+              ) : null,
+            )}
           </dl>
 
-          <div className="grid gap-4 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2">
-            {accepting ? (
-              <Countdown to={l.requestCloseAt} label={tc('closesIn')} serverNow={now} tone="marquee" />
-            ) : (
-              <div className="flex flex-col gap-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">{tc('closedAt')}</span>
-                <span className="font-mono text-sm font-semibold">{dateTime(l.requestCloseAt, locale)}</span>
-              </div>
-            )}
+          {/* กรอบวันที่: หัวข้อขนาด/สีเดียวกับหัวข้อด้านบน (text-sm ตัวหนา สีดำ) ไม่มีนับถอยหลัง — แสดงวันและเวลาตามเวลาไทย
+              Asia/Bangkok (`dateTime` ใน lib/format) ทั้งปิดรับคำขอและผู้จัดเปิดขาย (ผู้ใช้ขอ 2026-10-16) */}
+          <div className="grid gap-4 rounded-lg border border-line bg-surface p-4 grid-cols-2">
             <div className="flex flex-col gap-1">
-              <Countdown to={l.onSaleAt} label={tc('onSaleIn')} serverNow={now} />
-              <span className="font-mono text-xs text-muted">{dateTime(l.onSaleAt, locale)}</span>
+              <span className={INFO_LABEL}>{accepting ? tc('closesAt') : tc('closedAt')}</span>
+              <span className="font-mono text-sm font-semibold">{dateTime(l.requestCloseAt, locale)}</span>
             </div>
-            {l.status === 'OPEN' || l.status === 'FULL' ? (
-              <div className="sm:col-span-2">
-                <CapacityMeter remaining={l.remainingCapacity} capacity={l.capacity} />
-              </div>
-            ) : null}
+            <div className="flex flex-col gap-1">
+              <span className={INFO_LABEL}>{tc('onSaleAt')}</span>
+              <span className="font-mono text-sm font-semibold">{dateTime(l.onSaleAt, locale)}</span>
+            </div>
+            {/* เอาแถบจำนวนคำขอ (รับได้อีก N / จาก M) ออกตามที่ผู้ใช้ขอ 2026-10-14 */}
           </div>
 
           {accepting ? (
-            <Button asChild size="lg" className="w-full sm:w-auto">
-              <Link href={`/agent/new?listing=${l.slug}`}>{t('ctaRequest')}</Link>
-            </Button>
+            <div className={INFO_INSET}>
+              <RequestCta slug={l.slug} />
+            </div>
           ) : l.status === 'FULL' ? (
-            <div className="flex flex-col gap-2">
-              <Button size="lg" variant="secondary" disabled className="w-full sm:w-auto" aria-describedby="waitlist-note">
+            <div className={`flex flex-col gap-2 ${INFO_INSET}`}>
+              <Button size="lg" variant="secondary" disabled className="w-full" aria-describedby="waitlist-note">
                 {t('ctaWaitlist')}
               </Button>
-              <p id="waitlist-note" className="text-sm text-muted">
+              {/* ข้อความใต้ปุ่มอยู่กึ่งกลางใต้คำว่า "ฝากกดบัตร" (ผู้ใช้ขอ 2026-10-16) */}
+              <p id="waitlist-note" className="text-center text-sm text-muted">
                 {t('waitlistNote')}
               </p>
             </div>
@@ -140,18 +138,19 @@ export default async function EventDetailPage({ params }: { params: Promise<{ lo
         </div>
       </header>
 
-      <section aria-labelledby="prices" className="flex flex-col gap-3">
-        <h2 id="prices" className="font-display text-2xl font-bold">
-          {t('pricesTitle')}
+      {/* รอบ × โซน — ไม่แสดงราคาหน้าบัตร/ค่าธรรมเนียมแพลตฟอร์มและหมายเหตุราคา (ผู้ใช้ขอ 2026-10-14) */}
+      <section aria-labelledby="showtimes" className="flex flex-col gap-3">
+        <h2 id="showtimes" className="font-display text-2xl font-bold">
+          {t('showtimesTitle')}
         </h2>
         <div className="overflow-x-auto rounded-lg border border-line bg-surface">
-          <table className="w-full min-w-[560px] text-sm">
+          <table className="w-full text-sm">
+            {/* หัวตารางพื้นน้ำเงินโลโก้ #031971 ตัวอักษรขาว · เนื้อหาในตาราง 14px เท่าข้อมูลงานด้านบน (ผู้ใช้ขอ 2026-10-14)
+                หัวตาราง "รอบ / โซน" 16px (ผู้ใช้ขอ 2026-10-16) */}
             <thead>
-              <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-muted">
+              <tr className="bg-[#031971] text-left text-base text-white">
                 <th scope="col" className="p-3 font-semibold">{t('colShow')}</th>
                 <th scope="col" className="p-3 font-semibold">{t('colZone')}</th>
-                <th scope="col" className="p-3 text-right font-semibold">{t('colFace')}</th>
-                <th scope="col" className="p-3 text-right font-semibold">{t('colPlatformFee')}</th>
               </tr>
             </thead>
             <tbody>
@@ -161,74 +160,23 @@ export default async function EventDetailPage({ params }: { params: Promise<{ lo
                     {zi === 0 ? (
                       <th scope="rowgroup" rowSpan={l.zones.length} className="p-3 text-left align-top font-semibold">
                         {s.label}
-                        <span className="block font-mono text-xs font-normal text-muted">
+                        <span className="block font-normal text-muted">
                           {date(s.startsAt, locale)} · {time(s.startsAt, locale)}
                         </span>
                       </th>
                     ) : null}
-                    <td className="p-3">
-                      {z.name}{' '}
-                      <span className="text-xs text-muted">· {z.isSeated ? t('seated') : t('standing')}</span>
-                    </td>
-                    <td className="p-3 text-right font-mono tabular-nums">{money(z.faceValueSatang)}</td>
-                    <td className="p-3 text-right font-mono tabular-nums text-muted">{money(z.platformFeeSatang)}</td>
+                    {/* ชื่อโซนอย่างเดียว ไม่มี "· ที่นั่ง / บัตรยืน" (ผู้ใช้ขอ 2026-10-14) */}
+                    <td className="p-3">{z.name}</td>
                   </tr>
                 )),
               )}
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-muted">{t('pricesNote')}</p>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section aria-labelledby="fees" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-5">
-          <h2 id="fees" className="font-display text-xl font-bold">
-            {t('feeTitle')}
-          </h2>
-          <p className="font-semibold">{t('feeLine', { percent: l.feePercent, min: money(l.minFeeSatang, true) })}</p>
-          <ul className="flex flex-col gap-2 text-sm">
-            <li className="flex gap-2"><span aria-hidden className="text-success">●</span>{t('ruleSuccess')}</li>
-            <li className="flex gap-2"><span aria-hidden className="text-danger">●</span>{t('ruleFail')}</li>
-            <li className="flex gap-2"><span aria-hidden className="text-muted">●</span>{t('ruleCancel')}</li>
-          </ul>
-          {example && cheapest ? (
-            <p className="rounded-md bg-surface-2 p-3 font-mono text-xs">
-              {t('example', {
-                zone: cheapest.name,
-                total: money(example.totalSatang),
-                ticket: money(example.maxTicketSatang),
-                fee: money(example.estFeeSatang),
-              })}
-            </p>
-          ) : null}
-        </section>
-
-        <section aria-labelledby="methods" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-5">
-          <h2 id="methods" className="font-display text-xl font-bold">
-            {t('howItWorks')}
-          </h2>
-          <ul className="flex flex-col gap-2 text-sm">
-            {l.allowedMethods.map((m) => (
-              <li key={m} className="flex gap-2">
-                <span aria-hidden className="text-primary">→</span>
-                {t(`method${m}` as 'methodPHYSICAL')}
-              </li>
-            ))}
-          </ul>
-          <p className="text-sm text-muted">{t('limit', { count: l.platformLimitPerAccount })}</p>
-          <p className="text-sm">{l.description}</p>
-          <a
-            href={l.sourceUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            {t('openSource', { name: l.platform.name })} ↗
-          </a>
-        </section>
-      </div>
-
+      {/* เอากล่อง "ค่าบริการและการคืนเงิน" และ "วิธีกดและส่งมอบ" ออกตามที่ผู้ใช้ขอ 2026-10-14
+          (เงื่อนไขคืนเงินยังแสดงในฟอร์มฝากกด /agent/new และขั้นที่ 4 บนหน้าแรก) */}
       <section aria-labelledby="resale" className="flex flex-col gap-4">
         <h2 id="resale" className="font-display text-2xl font-bold">
           {t('resaleTitle')}

@@ -1,3 +1,4 @@
+import { Dropdown } from '@trionnext/ui/client';
 import Link from 'next/link';
 
 import {
@@ -139,28 +140,31 @@ export default async function AuditLogPage({
         <form className="grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto_auto] sm:items-end">
           <label className="flex flex-col gap-1 text-xs font-semibold text-muted">
             ผู้กระทำ
-            <select name="actor" defaultValue={actor} className={field}>
-              <option value="">ทุกผู้กระทำ</option>
-              {Object.entries(ACTOR).map(([value, a]) => (
-                <option key={value} value={value}>
-                  {a.label} ({s.actorTypes[value] ?? 0})
-                </option>
-              ))}
-            </select>
+            <Dropdown
+              name="actor"
+              defaultValue={actor}
+              className={field}
+              options={[
+                { value: '', label: 'ทุกผู้กระทำ' },
+                ...Object.entries(ACTOR).map(([value, a]) => ({
+                  value,
+                  label: `${a.label} (${s.actorTypes[value] ?? 0})`,
+                })),
+              ]}
+            />
           </label>
           <label className="flex flex-col gap-1 text-xs font-semibold text-muted">
             Entity
-            <select name="entity" defaultValue={entity} className={field}>
-              <option value="">ทุก entity</option>
-              {s.entityTypes.map((e) => (
-                <option key={e.value} value={e.value}>
-                  {e.value} ({e.count})
-                </option>
-              ))}
-              {entity && !s.entityTypes.some((e) => e.value === entity) ? (
-                <option value={entity}>{entity}</option>
-              ) : null}
-            </select>
+            <Dropdown
+              name="entity"
+              defaultValue={entity}
+              className={field}
+              options={[
+                { value: '', label: 'ทุก entity' },
+                ...s.entityTypes.map((e) => ({ value: e.value, label: `${e.value} (${e.count})` })),
+                ...(entity && !s.entityTypes.some((e) => e.value === entity) ? [{ value: entity, label: entity }] : []),
+              ]}
+            />
           </label>
           <label className="flex flex-col gap-1 text-xs font-semibold text-muted">
             ตั้งแต่วันที่

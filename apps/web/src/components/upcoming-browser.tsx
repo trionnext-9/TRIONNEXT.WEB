@@ -1,6 +1,7 @@
 'use client';
 
 import { EmptyState } from '@trionnext/ui';
+import { Dropdown } from '@trionnext/ui/client';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -183,36 +184,27 @@ export function UpcomingBrowser({
           {selects
             .filter((s) => s.options.length > 1 || f[s.key])
             .map((s) => (
-              <PillSelect
+              <Dropdown
                 key={s.key}
+                variant="pill"
                 id={`upcoming-${s.key}`}
-                label={s.label}
+                aria-label={s.label}
                 value={f[s.key]}
-                onChange={(v) => set({ [s.key]: v })}
+                onValueChange={(v) => set({ [s.key]: v })}
                 highlight={Boolean(f[s.key])}
-              >
-                <option value="">{s.all}</option>
-                {s.options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </PillSelect>
+                options={[{ value: '', label: s.all }, ...s.options]}
+              />
             ))}
-          <PillSelect
+          <Dropdown
+            variant="pill"
             id="upcoming-sort"
-            label={t('sortLabel')}
+            aria-label={t('sortLabel')}
             value={f.sort}
-            onChange={(v) => set({ sort: v as UpcomingFilter['sort'] })}
+            onValueChange={(v) => set({ sort: v as UpcomingFilter['sort'] })}
             className="odd:col-span-2 sm:ml-auto"
             icon={<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />}
-          >
-            {UPCOMING_SORTS.map((s) => (
-              <option key={s} value={s}>
-                {t(`sort_${s}`)}
-              </option>
-            ))}
-          </PillSelect>
+            options={UPCOMING_SORTS.map((s) => ({ value: s, label: t(`sort_${s}`) }))}
+          />
         </div>
       </div>
 
@@ -271,71 +263,6 @@ export function UpcomingBrowser({
           ))}
         </ul>
       )}
-    </div>
-  );
-}
-
-/** native select ทรงแคปซูล (มือถือเปิดตัวเลือกของระบบ) — ไฮไลต์เมื่อเลือกค่าที่ไม่ใช่ "ทั้งหมด" */
-function PillSelect({
-  id,
-  label,
-  value,
-  onChange,
-  highlight = false,
-  icon,
-  className = '',
-  children,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  highlight?: boolean;
-  icon?: ReactNode;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className={`relative min-w-0 ${className}`}>
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
-      {icon ? (
-        <svg
-          aria-hidden
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="pointer-events-none absolute left-3.5 top-1/2 hidden size-4 -translate-y-1/2 text-muted sm:block"
-        >
-          {icon}
-        </svg>
-      ) : null}
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`min-h-11 w-full cursor-pointer appearance-none truncate rounded-full border py-2 pr-9 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto ${
-          icon ? 'pl-4 sm:pl-10' : 'pl-4'
-        } ${highlight ? 'border-primary bg-primary-soft text-primary' : 'border-line bg-surface text-ink hover:bg-surface-2'}`}
-      >
-        {children}
-      </select>
-      <svg
-        aria-hidden
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={`pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 ${highlight ? 'text-primary' : 'text-muted'}`}
-      >
-        <path d="m6 9 6 6 6-6" />
-      </svg>
     </div>
   );
 }

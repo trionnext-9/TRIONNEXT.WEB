@@ -98,16 +98,8 @@ export async function UpcomingEventCard({
               open ? 'bg-primary' : closed ? 'bg-[#6B7280]' : 'bg-[#031971]'
             }`}
           >
-            {open ? (
-              <>
-                {t('requestCta')}
-                <span className="font-normal opacity-90">
-                  · {t('fee', { percent: l.feePercent })}
-                </span>
-              </>
-            ) : (
-              t('viewDetails')
-            )}
+            {/* ปุ่มงานที่เปิดรับ: "ฝากกดบัตรงานนี้" อย่างเดียว ไม่มี "· ค่าบริการ X%" (ผู้ใช้ขอ 2026-10-14) */}
+            {open ? t('requestCta') : t('viewDetails')}
           </span>
           <span className="sr-only">: {l.title}</span>
         </Link>
