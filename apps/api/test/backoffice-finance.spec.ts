@@ -89,7 +89,8 @@ describe('Back-office finance: finance-only pages', () => {
   it('payments never expose raw webhook payloads', async () => {
     const res = await get('finance', 'payments').expect(200);
     expect(Array.isArray(res.body.events)).toBe(true);
-    expect(JSON.stringify(res.body)).not.toMatch(/"payload"|card_number|"card"/i);
+    // หา "คีย์" payload/card เท่านั้น — ค่า method "CARD" ของ payment ปกติไม่นับเป็นการรั่ว
+    expect(JSON.stringify(res.body)).not.toMatch(/"payload":|card_number|"card":/i);
   });
 
   it('payouts show only the bank account last 4', async () => {

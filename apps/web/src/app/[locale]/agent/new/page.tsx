@@ -6,6 +6,7 @@ import { RequestBuilder } from '@/components/request-builder';
 import { Link } from '@/i18n/navigation';
 import { api, ApiError } from '@/lib/api';
 import { dateTime } from '@/lib/format';
+import { getMe } from '@/lib/session';
 import { type ListingDetail } from '@/lib/types';
 
 export async function generateMetadata() {
@@ -27,6 +28,7 @@ export default async function NewRequestPage({
   const t = await getTranslations('builder');
   const tc = await getTranslations('countdown');
   const tcm = await getTranslations('common');
+  const me = await getMe();
   let listing: ListingDetail;
   try {
     listing = await api<ListingDetail>(`/events/${encodeURIComponent(slug)}`, { revalidate: false });
@@ -64,7 +66,7 @@ export default async function NewRequestPage({
         </p>
       </header>
       {listing.status === 'OPEN' ? (
-        <RequestBuilder listing={listing} />
+        <RequestBuilder listing={listing} viewer={{ signedIn: me != null, phoneVerified: me?.phoneVerified ?? false }} />
       ) : (
         <EmptyState title={t('notAccepting')} />
       )}

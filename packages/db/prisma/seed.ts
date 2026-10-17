@@ -850,6 +850,24 @@ async function seedMarketing() {
   }
 }
 
+/**
+ * seed ใส่เลขเอกสารเอง (formatDocumentNo + เลขคงที่) แต่ไม่ได้เดิน sequence — เลื่อน sequence ให้เกินเลขที่ใช้ไปแล้ว
+ * ไม่งั้นเอกสารที่สร้างจริงครั้งแรก (nextDocumentNo) ได้เลขซ้ำ แล้วชน unique (เช่น AG-YYMM-00001)
+ */
+async function syncDocumentSequences() {
+  const pairs = [
+    ['booking_request_no_seq', 'booking_requests', 'request_no'],
+    ['order_no_seq', 'orders', 'order_no'],
+    ['rental_booking_no_seq', 'rental_bookings', 'booking_no'],
+  ] as const;
+  for (const [seq, table, column] of pairs) {
+    await prisma.$executeRawUnsafe(
+      // นับเฉพาะรูปแบบจริง PREFIX-YYMM(DD)-N (ข้ามเลขทดสอบอย่าง TN-TEST-<timestamp>)
+      `SELECT setval('${seq}', GREATEST((SELECT last_value FROM ${seq}), (SELECT COALESCE(MAX(split_part(${column}, '-', 3)::int), 1) FROM ${table} WHERE ${column} ~ '^[A-Z]{2}-[0-9]{4,6}-[0-9]{1,9}$')))`,
+    );
+  }
+}
+
 async function main() {
   await seedSettings();
   await seedAdmins();
@@ -861,6 +879,7 @@ async function main() {
   await seedRental();
   await seedResale();
   await seedMarketing();
+  await syncDocumentSequences();
   console.log('\nTest users (password: User#1234): mintra@example.com (KYC แล้ว, มีบัตร), krit@example.com, ploy@example.com');
   console.log('Seed completed.');
 }

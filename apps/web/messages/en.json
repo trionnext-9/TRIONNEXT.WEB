@@ -124,7 +124,6 @@
     "platform": "Booked on {name}",
     "showDate": "Show date",
     "posterAlt": "Poster for {title}",
-    "queueLeft": "{left}/{total} slots left",
     "requestCta": "Request tickets",
     "viewDetails": "View event details"
   },
@@ -163,7 +162,7 @@
   "builder": {
     "title": "Create a booking request",
     "intro": "Rank your choices. We try choice 1 first, then 2, 3 and 4. The first one we get counts as success.",
-    "introTitle": "Rank choices 1–4",
+    "introTitle": "Booking request conditions",
     "introCta": "Start ranking",
     "introCancel": "Cancel",
     "pref": "Choice {rank}",
@@ -171,10 +170,9 @@
     "zone": "Zone",
     "anyZone": "Any zone within budget",
     "quantity": "Tickets",
-    "maxPrice": "Max price per ticket (THB)",
+    "price": "Price",
     "together": "Seats together",
     "partial": "Partial OK",
-    "minQty": "At least",
     "add": "Add a choice ({count}/4)",
     "method": "Booking method",
     "summary": "Summary",
@@ -185,10 +183,15 @@
     "refundFail": "If we can't book, you get back",
     "refundFailNote": "The full ticket amount. The service fee is not refunded.",
     "submit": "Submit and pay",
-    "submitNote": "Payment and phone verification arrive in Sprint S3",
+    "submitNote": "Next: payment. Your place is held while you pay",
     "calculating": "Calculating…",
     "fixErrors": "Fix your choices to see the total",
-    "notAccepting": "This event isn't taking requests"
+    "notAccepting": "This event isn't taking requests",
+    "submitting": "Sending request…",
+    "submitLoginNote": "Sign in first — the button takes you to sign-in",
+    "needPhone": "Verify your phone number before sending a request",
+    "verifyPhoneLink": "Verify phone",
+    "goPay": "Go to payment"
   },
   "requestStatus": {
     "DRAFT": "Draft",
@@ -996,5 +999,39 @@
     "SPORT": "Sport",
     "EXHIBITION": "Exhibition",
     "OTHER": "Other"
+  },
+  "zoneMap": {
+    "title": "Zone map",
+    "approx": "approximate, ordered by price",
+    "stage": "STAGE",
+    "picked": "Chosen in preference {ranks}"
+  },
+  "checkout": {
+    "title": "Payment",
+    "orderNo": "Order {orderNo}",
+    "requestNo": "Request {requestNo}",
+    "payBy": "Pay by {time}",
+    "prefs": "Your choices",
+    "prefLine": "{showtime} · {zone} × {quantity}",
+    "anyZone": "Any zone",
+    "perTicket": "{price} each",
+    "total": "Total",
+    "policyTitle": "Refunds",
+    "policyFail": "If we cannot get tickets, the full ticket amount {amount} is refunded; the service fee is not",
+    "policyDiff": "If tickets cost less than you paid, the difference goes back to your Wallet automatically",
+    "method": "Payment method",
+    "method_PROMPTPAY": "PromptPay (QR)",
+    "method_CARD": "Credit / debit card",
+    "method_MOBILE_BANKING": "Mobile banking",
+    "pay": "Pay {amount}",
+    "paying": "Paying…",
+    "mock": "Test mode: payment is simulated, no real money is charged",
+    "paidTitle": "Payment complete",
+    "paidBody": "Your request is confirmed. Our team will book on sale day following your choices",
+    "viewRequest": "View my request",
+    "expiredTitle": "Payment time is up",
+    "expiredBody": "This request released its place. You can send a new one if the event is still open",
+    "backToEvent": "Back to event",
+    "otherStatus": "This order is {status}"
   }
 }

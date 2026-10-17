@@ -15,6 +15,7 @@ import { BackofficeFinanceModule } from './modules/backoffice-finance/backoffice
 import { BackofficeOpsModule } from './modules/backoffice-ops/backoffice-ops.module';
 import { BackofficeSystemModule } from './modules/backoffice-system/backoffice-system.module';
 import { AgentModule } from './modules/agent/agent.module';
+import { CheckoutModule } from './modules/checkout/checkout.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { DevAuthModule } from './modules/dev-auth/dev-auth.module';
 import { HealthModule } from './modules/health/health.module';
@@ -69,6 +70,7 @@ const devModules = (): DynamicModule[] => (devLoginEnabled() ? [{ module: DevAut
     HealthModule,
     CatalogModule,
     AgentModule,
+    CheckoutModule,
     AccountModule,
     AdminModule,
     AuthModule,

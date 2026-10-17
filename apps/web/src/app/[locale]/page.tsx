@@ -303,7 +303,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       >
         <Rail label={t('upcomingTitle')}>
           {home.upcomingEvents.map((l) => (
-            <UpcomingEventCard key={l.id} listing={l} statusLabel={statusOf(l)} />
+            <UpcomingEventCard key={l.id} listing={l} />
           ))}
         </Rail>
       </Section>

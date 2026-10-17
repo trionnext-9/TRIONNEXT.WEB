@@ -7,17 +7,16 @@ import { type ListingSummary } from '@/lib/types';
 import { Poster } from './poster';
 
 /**
- * การ์ด "งานเร็วๆ นี้" บนหน้าแรก: โปสเตอร์ (มีแค่ป้ายสถานะ/คิวที่เหลือ — ผู้ใช้ขอ 2026-10-13)
+ * การ์ด "งานเร็วๆ นี้" บนหน้าแรก: โปสเตอร์เปล่า (เอาป้ายสถานะ/คิวที่เหลือมุมซ้ายบนออก — ผู้ใช้ขอ 2026-10-16;
+ * สถานะยังดูได้จากปุ่ม: ฟ้า = เปิดรับ, เทา = ปิดรับ, น้ำเงินเข้ม = อื่นๆ)
  * · ชื่องาน (ใต้โปสเตอร์) · สถานที่/วันแสดง · ปุ่มไปหน้างาน (เอานับถอยหลังออกตามที่ผู้ใช้ขอ 2026-10-13)
  * ทั้งการ์ดกดได้ (ลิงก์ที่ปุ่มขยายเต็มการ์ด) · งานที่ปิดรับแล้ว = โปสเตอร์สีเดิม ปุ่มสีเทา ดูรายละเอียดได้แต่จองไม่ได้
  */
 export async function UpcomingEventCard({
   listing: l,
-  statusLabel,
   fill = false,
 }: {
   listing: ListingSummary;
-  statusLabel: string;
   /** เต็มความกว้างคอลัมน์ (หน้า /upcoming แบบ grid) แทนความกว้างคงที่ในแถวเลื่อนของหน้าแรก */
   fill?: boolean;
 }) {
@@ -33,16 +32,6 @@ export async function UpcomingEventCard({
     >
       <div className="relative aspect-[16/9]">
         <Poster seed={l.slug} label={t('posterAlt', { title: l.title })} />
-        <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-navy/85 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">
-          {open ? (
-            <>
-              <span aria-hidden className="size-1.5 rounded-full bg-marquee" />
-              {t('queueLeft', { left: l.remainingCapacity, total: l.capacity })}
-            </>
-          ) : (
-            statusLabel
-          )}
-        </span>
       </div>
 
       <div className="flex flex-1 flex-col gap-4 p-4">

@@ -42,7 +42,16 @@ export class CatalogService {
 
   private async summary(l: ListingWithSummary) {
     const defaultFee = await this.settings.get('agent.feePercent');
-    const remainingCapacity = Math.max(0, l.capacity - l.confirmedCount);
+    // ที่ว่าง = capacity − (CONFIRMED + คิวรอชำระที่ยังไม่หมดเวลา) — นับแบบเดียวกับตอนรับคำขอ (Prompt 06 task 4)
+    const held = await this.prisma.db.order.count({
+      where: {
+        status: 'PENDING_PAYMENT',
+        purpose: 'AGENT_REQUEST',
+        holdExpiresAt: { gt: this.clock.now() },
+        bookingRequest: { listingId: l.id },
+      },
+    });
+    const remainingCapacity = Math.max(0, l.capacity - l.confirmedCount - held);
     const status = this.publicStatus(l);
     return {
       id: l.id,

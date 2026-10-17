@@ -5,23 +5,25 @@ import {
   AgentQuoteRequest,
   type AgentQuoteResponse,
   type ApiErrorBody,
-  bahtToSatang,
   formatTHB,
 } from '@trionnext/shared';
 import { Button, Input } from '@trionnext/ui';
 import { Dropdown } from '@trionnext/ui/client';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 
+import { Link, useRouter } from '@/i18n/navigation';
+import { type ActionResult, createAgentRequest } from '@/lib/checkout-actions';
 import { type ListingDetail } from '@/lib/types';
+
+import { ZoneMap } from './zone-map';
 
 interface PrefForm {
   showtimeId: string;
   /** '' = โซนใดก็ได้ */
   zoneId: string;
   quantity: number;
-  maxPriceBaht: string;
   seatsTogether: boolean;
   allowPartial: boolean;
   minQuantity: number;
@@ -35,18 +37,27 @@ interface FormValues {
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/v1';
 const MAX_PREFS = 4;
 
-/** แปลงฟอร์ม (บาท) เป็น body ของ /agent/quote (สตางค์) แล้วตรวจด้วย schema เดียวกับ backend */
-function toQuoteBody(listingId: string, v: FormValues) {
+/**
+ * ราคาต่อใบของเงื่อนไข = ราคาหน้าบัตรของโซนที่เลือก (ผู้ใช้ขอ 2026-10-16 — ลูกค้าไม่กรอกราคาเอง)
+ * "โซนใดก็ได้" = ราคาโซนที่แพงที่สุด เพื่อให้ทุกโซนอยู่ในงบ (ได้โซนที่ถูกกว่า → คืนส่วนต่างตามกฎเดิม)
+ */
+function zonePriceSatang(zones: ListingDetail['zones'], zoneId: string | undefined) {
+  const zone = zones.find((z) => z.id === zoneId);
+  return zone ? zone.faceValueSatang : Math.max(0, ...zones.map((z) => z.faceValueSatang));
+}
+
+/** แปลงฟอร์มเป็น body ของ /agent/quote (สตางค์) แล้วตรวจด้วย schema เดียวกับ backend */
+function toQuoteBody(listing: ListingDetail, v: FormValues) {
   try {
     const body = {
-      listingId,
+      listingId: listing.id,
       bookingMethod: v.bookingMethod,
       preferences: v.prefs.map((p, i) => ({
         rank: i + 1,
         showtimeId: p.showtimeId,
         zoneId: p.zoneId || null,
         quantity: Number(p.quantity),
-        maxPricePerTicketSatang: bahtToSatang(p.maxPriceBaht),
+        maxPricePerTicketSatang: zonePriceSatang(listing.zones, p.zoneId),
         seatsTogether: p.seatsTogether,
         allowPartial: p.allowPartial,
         minQuantity: p.allowPartial ? Number(p.minQuantity) : null,
@@ -68,7 +79,14 @@ function useDebounced<T>(value: T, ms: number) {
   return v;
 }
 
-export function RequestBuilder({ listing }: { listing: ListingDetail }) {
+export function RequestBuilder({
+  listing,
+  viewer,
+}: {
+  listing: ListingDetail;
+  /** สถานะผู้ใช้จาก server: ยังไม่ login → กดส่งแล้วไปหน้าเข้าสู่ระบบ · ยังไม่ยืนยันเบอร์ → ส่งไม่ได้ (PHONE_NOT_VERIFIED) */
+  viewer: { signedIn: boolean; phoneVerified: boolean };
+}) {
   const t = useTranslations('builder');
   const te = useTranslations('event');
   const locale = useLocale();
@@ -77,7 +95,7 @@ export function RequestBuilder({ listing }: { listing: ListingDetail }) {
       new Date(iso),
     );
   const firstZone = listing.zones[0];
-  const { control, register, setValue } = useForm<FormValues>({
+  const { control, register } = useForm<FormValues>({
     defaultValues: {
       bookingMethod: listing.allowedMethods[0] ?? 'COMPANY_ACCOUNT',
       prefs: [
@@ -85,7 +103,6 @@ export function RequestBuilder({ listing }: { listing: ListingDetail }) {
           showtimeId: listing.showtimes[0]?.id ?? '',
           zoneId: firstZone?.id ?? '',
           quantity: Math.min(2, listing.platformLimitPerAccount),
-          maxPriceBaht: firstZone ? String(firstZone.faceValueSatang / 100) : '',
           seatsTogether: true,
           allowPartial: false,
           minQuantity: 1,
@@ -95,13 +112,15 @@ export function RequestBuilder({ listing }: { listing: ListingDetail }) {
   });
   const { fields, append } = useFieldArray({ control, name: 'prefs' });
   const values = useWatch({ control }) as FormValues;
-  const body = useMemo(() => toQuoteBody(listing.id, values), [listing.id, values]);
+  const body = useMemo(() => toQuoteBody(listing, values), [listing, values]);
   // debounce เป็น string เพื่อให้ React ตัด re-render ที่ค่าเท่าเดิม
   const debouncedKey = useDebounced(body ? JSON.stringify(body) : null, 350);
 
   const quote = useQuery({
     queryKey: ['agent-quote', debouncedKey],
     enabled: debouncedKey != null,
+    // คำขอผิดเงื่อนไข (เช่นกรอกจำนวนเกิน limit) แสดง error ทันที ไม่ต้อง retry 3 รอบ (~7 วินาที)
+    retry: false,
     queryFn: async () => {
       const res = await fetch(`${API}/agent/quote`, {
         method: 'POST',
@@ -114,11 +133,44 @@ export function RequestBuilder({ listing }: { listing: ListingDetail }) {
     },
   });
 
-  const quantities = Array.from({ length: listing.platformLimitPerAccount }, (_, i) => i + 1);
+  const qtyOk = (q: unknown) => Number.isInteger(q) && (q as number) >= 1 && (q as number) <= listing.platformLimitPerAccount;
+
+  // ส่งคำขอ (Prompt 06): คีย์ Idempotency-Key ผูกกับเนื้อคำขอ — กดซ้ำ/ลองใหม่ด้วยเงื่อนไขเดิมได้คำขอเดิม ไม่สร้างซ้ำ
+  const router = useRouter();
+  const submitKey = useRef<{ body: string; key: string } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<Extract<ActionResult<unknown>, { ok: false }> | null>(null);
+  const loginHref = { pathname: '/login', query: { next: `/agent/new?listing=${listing.slug}` } };
+  const canSubmit =
+    body != null && quote.data != null && !quote.isFetching && !quote.isError && (!viewer.signedIn || viewer.phoneVerified);
+
+  async function submit() {
+    if (!body || !canSubmit || submitting) return;
+    if (!viewer.signedIn) return router.push(loginHref);
+    const json = JSON.stringify(body);
+    if (submitKey.current?.body !== json) submitKey.current = { body: json, key: crypto.randomUUID() };
+    setSubmitting(true);
+    setSubmitError(null);
+    const res = await createAgentRequest({ ...body, refundTo: 'WALLET' }, submitKey.current.key);
+    if (res.ok) return router.push(`/checkout/${res.data.orderId}`); // ค้างสถานะ "กำลังส่ง" ไว้ระหว่างเปลี่ยนหน้า
+    setSubmitting(false);
+    if (res.code === 'UNAUTHENTICATED') return router.push(loginHref);
+    setSubmitError(res);
+  }
+  const pendingOrderId = typeof submitError?.details?.orderId === 'string' ? submitError.details.orderId : null;
+  // โซนที่เลือกในแต่ละเงื่อนไข → ขึ้นเลขข้อบนผังโซน ('' = โซนใดก็ได้ ไม่ชี้โซน)
+  const picks: Record<string, number[]> = {};
+  values.prefs?.forEach((p, i) => {
+    if (p?.zoneId) (picks[p.zoneId] ??= []).push(i + 1);
+  });
 
   return (
-    <form className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]" onSubmit={(e) => e.preventDefault()}>
+    // grid-cols-[minmax(0,1fr)] บนมือถือ: กันบรรทัดยาวในสรุปยอดดันฟอร์มกว้างเกินจอ 320px
+    <form className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]" onSubmit={(e) => e.preventDefault()}>
       <div className="flex flex-col gap-4">
+        {/* ผังโซนอยู่เหนือวิธีกด (ผู้ใช้ขอ 2026-10-16) */}
+        <ZoneMap listing={listing} picks={picks} />
+
         <fieldset className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
           <legend className="px-1 text-sm font-semibold">{t('method')}</legend>
           {listing.allowedMethods.map((m) => (
@@ -132,7 +184,6 @@ export function RequestBuilder({ listing }: { listing: ListingDetail }) {
         <ol className="flex flex-col gap-4">
           {fields.map((field, i) => {
             const rank = i + 1;
-            const pref = values.prefs?.[i];
             return (
               <li key={field.id} className="rounded-lg border border-line bg-surface">
                 <div className="flex items-center justify-between gap-2 border-b border-dashed border-line px-4 py-2">
@@ -186,60 +237,35 @@ export function RequestBuilder({ listing }: { listing: ListingDetail }) {
                   </label>
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="font-semibold">{t('quantity')}</span>
-                    <Controller
-                      control={control}
-                      name={`prefs.${i}.quantity`}
-                      render={({ field: f }) => (
-                        <Dropdown
-                          ref={f.ref}
-                          value={String(f.value)}
-                          onValueChange={(v) => {
-                            const q = Number(v);
-                            f.onChange(q);
-                            // ลดจำนวนใบต่ำกว่าขั้นต่ำที่เลือกไว้ → ลดขั้นต่ำตาม (ไม่ให้ค่าขั้นต่ำเกินจำนวนใบ)
-                            if (Number(pref?.minQuantity) > q) setValue(`prefs.${i}.minQuantity`, q);
-                          }}
-                          onBlur={f.onBlur}
-                          options={quantities.map((q) => ({ value: String(q), label: String(q) }))}
-                        />
-                      )}
+                    {/* กรอกตัวเลขแทน dropdown (ผู้ใช้ขอ 2026-10-16) — มือถือขึ้นแป้นตัวเลข; นอกช่วง 1–limit ขอบแดง
+                        (ยอดสรุปขึ้น "แก้ไขเงื่อนไข…" / server ตอบว่าเกินที่แพลตฟอร์มอนุญาต) */}
+                    <Input
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="off"
+                      aria-invalid={!qtyOk(values.prefs?.[i]?.quantity)}
+                      {...register(`prefs.${i}.quantity`, { valueAsNumber: true })}
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-sm">
-                    <span className="font-semibold">{t('maxPrice')}</span>
-                    <Input inputMode="decimal" autoComplete="off" {...register(`prefs.${i}.maxPriceBaht`)} />
+                    <span className="font-semibold">{t('price')}</span>
+                    {/* ราคาตามโซนที่เลือก แก้เองไม่ได้ (ผู้ใช้ขอ 2026-10-16) — พื้นเทาบอกว่าเป็นค่าที่ระบบใส่ให้ */}
+                    <Input
+                      readOnly
+                      tabIndex={-1}
+                      value={formatTHB(zonePriceSatang(listing.zones, values.prefs?.[i]?.zoneId), { compact: true })}
+                      className="cursor-default bg-surface-2 tabular-nums focus-visible:outline-none"
+                    />
                   </label>
                   <label className="flex min-h-11 items-center gap-3 text-sm">
                     <input type="checkbox" {...register(`prefs.${i}.seatsTogether`)} className="size-4 accent-[var(--tn-primary)]" />
                     {t('together')}
                   </label>
-                  <div className="flex min-h-11 flex-wrap items-center gap-3 text-sm">
-                    <label className="flex items-center gap-3">
-                      <input type="checkbox" {...register(`prefs.${i}.allowPartial`)} className="size-4 accent-[var(--tn-primary)]" />
-                      {t('partial')}
-                    </label>
-                    {pref?.allowPartial ? (
-                      <label className="flex items-center gap-2">
-                        <span>{t('minQty')}</span>
-                        <Controller
-                          control={control}
-                          name={`prefs.${i}.minQuantity`}
-                          render={({ field: f }) => (
-                            <Dropdown
-                              ref={f.ref}
-                              className="w-20"
-                              value={String(f.value)}
-                              onValueChange={(v) => f.onChange(Number(v))}
-                              onBlur={f.onBlur}
-                              options={quantities
-                                .filter((q) => q <= Number(pref.quantity))
-                                .map((q) => ({ value: String(q), label: String(q) }))}
-                            />
-                          )}
-                        />
-                      </label>
-                    ) : null}
-                  </div>
+                  {/* ไม่มีช่อง "อย่างน้อย N ใบ" แล้ว (ผู้ใช้ขอ 2026-10-16) — ติ๊กรับบางใบได้ = ขั้นต่ำ 1 ใบ (minQuantity ค่าเริ่มต้น) */}
+                  <label className="flex min-h-11 items-center gap-3 text-sm">
+                    <input type="checkbox" {...register(`prefs.${i}.allowPartial`)} className="size-4 accent-[var(--tn-primary)]" />
+                    {t('partial')}
+                  </label>
                 </div>
               </li>
             );
@@ -309,11 +335,42 @@ export function RequestBuilder({ listing }: { listing: ListingDetail }) {
           </>
         )}
         <div className="flex flex-col gap-2">
-          <Button size="lg" type="submit" disabled aria-describedby="submit-note">
-            {t('submit')}
+          {/* กดส่งได้แล้ว (ผู้ใช้ขอ 2026-10-16) → สร้างคำขอ + order แล้วไปหน้าชำระเงิน /checkout/[orderId] */}
+          <Button
+            size="lg"
+            type="button"
+            onClick={() => void submit()}
+            disabled={!canSubmit || submitting}
+            aria-describedby="submit-note"
+          >
+            {submitting ? t('submitting') : t('submit')}
           </Button>
+          {submitError ? (
+            <p role="alert" className="rounded-md bg-danger-soft p-3 text-sm text-danger">
+              {submitError.message}
+              {pendingOrderId ? (
+                <>
+                  {' '}
+                  <Link href={`/checkout/${pendingOrderId}`} className="font-semibold underline underline-offset-4">
+                    {t('goPay')}
+                  </Link>
+                </>
+              ) : null}
+            </p>
+          ) : null}
           <p id="submit-note" className="text-xs text-muted">
-            {t('submitNote')}
+            {!viewer.signedIn ? (
+              t('submitLoginNote')
+            ) : !viewer.phoneVerified ? (
+              <>
+                {t('needPhone')}{' '}
+                <Link href="/account/profile" className="font-semibold text-primary underline-offset-4 hover:underline">
+                  {t('verifyPhoneLink')}
+                </Link>
+              </>
+            ) : (
+              t('submitNote')
+            )}
           </p>
         </div>
       </aside>

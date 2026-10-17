@@ -116,7 +116,7 @@ const NOTIFICATION_CATALOG: { key: string; sample: string; channels: string; cat
     },
     {
       key: 'agent.secured',
-      sample: 'กดบัตรได้แล้ว! เงื่อนไขข้อ {{rank}} · คืนส่วนต่าง {{refund}}',
+      sample: 'กดบัตรได้แล้ว! เงื่อนไขที่ {{rank}} · คืนส่วนต่าง {{refund}}',
       channels: 'ทุกช่องทาง',
       category: 'TRANSACTIONAL',
     },

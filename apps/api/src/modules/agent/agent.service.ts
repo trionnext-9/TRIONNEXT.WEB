@@ -1,9 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { nextDocumentNo, Prisma, type Showtime, type Tx, withTransaction, type Zone } from '@trionnext/db';
 import {
+  type AgentCreateRequest,
+  type AgentCreateResponse,
   type AgentQuoteRequest,
   type AgentQuoteResponse,
+  assertTransition,
+  bookingRequestMachine,
   type Clock,
   ErrorCode,
+  eventListingMachine,
+  orderMachine,
   quoteAgentRequest,
   settleFailed,
   settleSecured,
@@ -37,7 +44,20 @@ export class AgentService {
     const accepting =
       (listing.status === 'OPEN' || listing.status === 'FULL') && listing.requestCloseAt > now;
     if (!accepting) throw new ApiException(ErrorCode.REQUESTS_CLOSED);
+    return this.price(listing, input);
+  }
 
+  /** ตรวจเงื่อนไข + คำนวณยอดจากราคาใน DB (ใช้ร่วม quote และสร้างคำขอ — ยอดจาก client ไม่ถูกใช้) */
+  private async price(
+    listing: {
+      allowedMethods: string[];
+      platformLimitPerAccount: number;
+      feePercent: number | null;
+      zones: Zone[];
+      showtimes: Showtime[];
+    },
+    input: AgentQuoteRequest,
+  ): Promise<AgentQuoteResponse> {
     if (!listing.allowedMethods.includes(input.bookingMethod)) {
       throw new ApiException(ErrorCode.PREFERENCE_INVALID, 'งานนี้ไม่รองรับวิธีกดที่เลือก', {
         allowedMethods: listing.allowedMethods,
@@ -58,7 +78,7 @@ export class AgentService {
 
     const prefs = input.preferences.map((p) => {
       const issue = (message: string) =>
-        new ApiException(ErrorCode.PREFERENCE_INVALID, `เงื่อนไขข้อ ${p.rank}: ${message}`, {
+        new ApiException(ErrorCode.PREFERENCE_INVALID, `เงื่อนไขที่ ${p.rank}: ${message}`, {
           rank: p.rank,
         });
       const showtime = listing.showtimes.find((s) => s.id === p.showtimeId);
@@ -83,6 +103,199 @@ export class AgentService {
       feePercent: listing.feePercent ?? (await this.settings.get('agent.feePercent')),
       minFeeSatang: await this.settings.get('agent.minFeeSatang'),
     });
+  }
+
+  /**
+   * POST /agent/requests (Curated) — docs/04 Booking Agent, docs/05 §1.7, Prompt 06 task 4
+   * ต้องยืนยันเบอร์แล้ว · lock แถวงาน (FOR UPDATE) แล้วนับ capacity = CONFIRMED + คำขอรอชำระที่ยังไม่หมดเวลา
+   * สร้าง request (PENDING_PAYMENT) + เงื่อนไข + Order AGENT_REQUEST (hold `agent.paymentHoldMinutes`) ใน transaction เดียว
+   * คีย์ Idempotency-Key ผูกกับ Order (unique userId + key) — ยิงซ้ำ/พร้อมกันด้วยคีย์เดิมได้คำขอเดิม
+   */
+  async createRequest(userId: string, input: AgentCreateRequest, idempotencyKey: string): Promise<AgentCreateResponse> {
+    const user = await this.prisma.db.user.findUnique({ where: { id: userId }, select: { phoneVerifiedAt: true } });
+    if (!user) throw new ApiException(ErrorCode.UNAUTHENTICATED);
+    if (!user.phoneVerifiedAt) throw new ApiException(ErrorCode.PHONE_NOT_VERIFIED);
+
+    const prior = await this.findByIdempotencyKey(userId, idempotencyKey);
+    if (prior) return prior;
+
+    const holdMinutes = await this.settings.get('agent.paymentHoldMinutes');
+    try {
+      return await withTransaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM event_listings WHERE id = ${input.listingId} FOR UPDATE`;
+        const listing = await tx.eventListing.findFirst({
+          where: { id: input.listingId, deletedAt: null, kind: 'CURATED' },
+          include: { zones: true, showtimes: true },
+        });
+        if (!listing) throw new ApiException(ErrorCode.NOT_FOUND);
+
+        const now = this.clock.now();
+        await this.expireStaleHolds(tx, listing.id, now);
+        if (!['OPEN', 'FULL'].includes(listing.status) || listing.requestCloseAt <= now) {
+          throw new ApiException(ErrorCode.REQUESTS_CLOSED);
+        }
+        const pricing = await this.price(listing, input);
+
+        const pendingWhere = {
+          status: 'PENDING_PAYMENT' as const,
+          purpose: 'AGENT_REQUEST',
+          holdExpiresAt: { gt: now },
+          bookingRequest: { listingId: listing.id },
+        };
+        // ผู้ใช้มีคำขอรอชำระของงานนี้ได้ไม่เกิน 1 (Prompt 06 task 4) — ส่งเลข order ไปให้หน้าเว็บพาไปชำระต่อ
+        const mine = await tx.order.findFirst({ where: { ...pendingWhere, userId }, select: { id: true, orderNo: true } });
+        if (mine) {
+          throw new ApiException(ErrorCode.REQUEST_LIMIT_REACHED, 'คุณมีคำขอของงานนี้ที่รอชำระเงินอยู่แล้ว', {
+            orderId: mine.id,
+            orderNo: mine.orderNo,
+          });
+        }
+
+        const pending = await tx.order.count({ where: pendingWhere });
+        const used = listing.confirmedCount + pending;
+        if (used >= listing.capacity) {
+          throw new ApiException(ErrorCode.LISTING_FULL, undefined, { waitlistAvailable: true });
+        }
+        // คิวที่หมดเวลาคืน capacity แล้ว → งานที่เคยเต็มกลับมาเปิดรับ
+        if (listing.status === 'FULL') {
+          assertTransition(eventListingMachine, 'FULL', 'OPEN');
+          await tx.eventListing.update({ where: { id: listing.id }, data: { status: 'OPEN', version: { increment: 1 } } });
+        }
+
+        assertTransition(bookingRequestMachine, 'DRAFT', 'PENDING_PAYMENT');
+        const request = await tx.bookingRequest.create({
+          data: {
+            requestNo: await nextDocumentNo(tx, 'BOOKING_REQUEST', now),
+            userId,
+            listingId: listing.id,
+            status: 'PENDING_PAYMENT',
+            bookingMethod: input.bookingMethod,
+            maxTicketSatang: pricing.maxTicketSatang,
+            feePercent: pricing.feePercent,
+            estFeeSatang: pricing.estFeeSatang,
+            refundTo: input.refundTo,
+            preferences: {
+              create: input.preferences.map((p) => ({
+                rank: p.rank,
+                showtimeId: p.showtimeId,
+                zoneId: p.zoneId,
+                quantity: p.quantity,
+                maxPricePerTicketSatang: p.maxPricePerTicketSatang,
+                seatsTogether: p.seatsTogether,
+                allowPartial: p.allowPartial,
+                minQuantity: p.allowPartial ? (p.minQuantity ?? 1) : null,
+              })),
+            },
+          },
+        });
+        const holdExpiresAt = new Date(now.getTime() + holdMinutes * 60_000);
+        const order = await tx.order.create({
+          data: {
+            orderNo: await nextDocumentNo(tx, 'ORDER', now),
+            userId,
+            type: 'AGENT',
+            purpose: 'AGENT_REQUEST',
+            status: 'PENDING_PAYMENT',
+            subtotalSatang: pricing.maxTicketSatang,
+            feeSatang: pricing.estFeeSatang,
+            totalSatang: pricing.totalSatang,
+            holdExpiresAt,
+            idempotencyKey,
+            bookingRequestId: request.id,
+            items: {
+              create: [
+                {
+                  kind: 'AGENT_TICKET_BUDGET',
+                  description: 'ค่าบัตรสูงสุด (เงื่อนไขที่แพงที่สุด)',
+                  unitPriceSatang: pricing.maxTicketSatang,
+                  totalSatang: pricing.maxTicketSatang,
+                },
+                {
+                  kind: 'AGENT_FEE',
+                  description: `ค่าบริการ ${pricing.feePercent}%`,
+                  unitPriceSatang: pricing.estFeeSatang,
+                  totalSatang: pricing.estFeeSatang,
+                },
+              ],
+            },
+          },
+        });
+        // FULL เมื่อ CONFIRMED + PENDING_PAYMENT = capacity (Prompt 06 task 4)
+        if (used + 1 >= listing.capacity) {
+          assertTransition(eventListingMachine, 'OPEN', 'FULL');
+          await tx.eventListing.update({ where: { id: listing.id }, data: { status: 'FULL', version: { increment: 1 } } });
+        }
+        await tx.outboxEvent.create({
+          data: {
+            type: 'agent.request.created',
+            aggregateId: request.id,
+            payload: { requestId: request.id, orderId: order.id, userId, listingId: listing.id },
+          },
+        });
+        return {
+          requestId: request.id,
+          requestNo: request.requestNo,
+          orderId: order.id,
+          orderNo: order.orderNo,
+          holdExpiresAt: holdExpiresAt.toISOString(),
+          totalSatang: order.totalSatang,
+        };
+      });
+    } catch (err) {
+      // ยิงพร้อมกันด้วยคีย์เดิม: ตัวที่สองชน unique (userId, idempotencyKey) → คืนคำขอที่ตัวแรกสร้าง
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        const again = await this.findByIdempotencyKey(userId, idempotencyKey);
+        if (again) return again;
+      }
+      throw err;
+    }
+  }
+
+  private async findByIdempotencyKey(userId: string, idempotencyKey: string): Promise<AgentCreateResponse | null> {
+    const o = await this.prisma.db.order.findUnique({
+      where: { userId_idempotencyKey: { userId, idempotencyKey } },
+      include: { bookingRequest: { select: { id: true, requestNo: true } } },
+    });
+    if (!o?.bookingRequest) return null;
+    return {
+      requestId: o.bookingRequest.id,
+      requestNo: o.bookingRequest.requestNo,
+      orderId: o.id,
+      orderNo: o.orderNo,
+      holdExpiresAt: o.holdExpiresAt.toISOString(),
+      totalSatang: o.totalSatang,
+    };
+  }
+
+  /**
+   * คืน capacity ของคิวที่ไม่จ่ายภายในเวลา (docs/05 §1.7 PENDING_PAYMENT → EXPIRED) — เรียกตอนถือ lock แถวงานอยู่
+   * worker `expire-holds` (Prompt 06 task 8) ยังไม่มี จึงเคลียร์ตอนมีคนสร้างคำขอใหม่/ชำระเงินแทน
+   */
+  async expireStaleHolds(tx: Tx, listingId: string, now: Date) {
+    const stale = await tx.order.findMany({
+      where: {
+        status: 'PENDING_PAYMENT',
+        purpose: 'AGENT_REQUEST',
+        holdExpiresAt: { lte: now },
+        bookingRequest: { listingId },
+      },
+      select: { id: true, bookingRequestId: true },
+    });
+    for (const o of stale) {
+      assertTransition(orderMachine, 'PENDING_PAYMENT', 'EXPIRED');
+      await tx.order.update({ where: { id: o.id }, data: { status: 'EXPIRED', version: { increment: 1 } } });
+      if (o.bookingRequestId) {
+        assertTransition(bookingRequestMachine, 'PENDING_PAYMENT', 'EXPIRED');
+        await tx.bookingRequest.updateMany({
+          where: { id: o.bookingRequestId, status: 'PENDING_PAYMENT' },
+          data: { status: 'EXPIRED', version: { increment: 1 } },
+        });
+      }
+      await tx.outboxEvent.create({
+        data: { type: 'order.expired', aggregateId: o.id, payload: { orderId: o.id, requestId: o.bookingRequestId } },
+      });
+    }
+    return stale.length;
   }
 
   async listMine(userId: string) {

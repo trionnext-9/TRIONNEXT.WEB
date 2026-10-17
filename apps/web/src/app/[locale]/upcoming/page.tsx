@@ -50,7 +50,6 @@ export default async function UpcomingPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations('home');
-  const tst = await getTranslations('status');
   const tty = await getTranslations('eventType');
   const listings = await allEvents();
   const items = listings.map(toUpcomingItem);
@@ -78,12 +77,7 @@ export default async function UpcomingPage({
   const cards = Object.fromEntries(
     listings.map((l) => [
       l.id,
-      <UpcomingEventCard
-        key={l.id}
-        listing={l}
-        statusLabel={tst(l.status === 'OPEN' && l.nearlyFull ? 'NEARLY_FULL' : l.status)}
-        fill
-      />,
+      <UpcomingEventCard key={l.id} listing={l} fill />,
     ]),
   );
 

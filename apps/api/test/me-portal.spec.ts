@@ -24,6 +24,9 @@ const SECRETS = ['tok_secret_should_not_leak', 'enc_account_should_not_leak', 'r
 
 let app: INestApplication;
 const http = () => request(app.getHttpServer());
+/** เลขที่ออเดอร์ใน seed ขึ้นกับวันที่รัน seed (TN-YYMM-…) — หาจากเลขลำดับท้ายแทนการเขียนเดือนตายตัว */
+const seedOrderNo = async (seq: string) =>
+  (await prisma.order.findFirstOrThrow({ where: { orderNo: { endsWith: `-${seq}` } }, select: { orderNo: true } })).orderNo;
 let userId = '';
 let tokens: { owner: string; mintra: string; krit: string };
 const ledgerIds = { accounts: [] as string[], tx: '' };
@@ -269,8 +272,8 @@ describe('me-portal: owner sees own data, nothing secret', () => {
 describe('me-portal: IDOR — no cross-customer access', () => {
   it("another customer cannot open someone else's order (404, not 403)", async () => {
     await get(`orders/${ORDER_NO}`, tokens.krit).expect(404);
-    await get('orders/TN-2610-000101', tokens.krit).expect(404); // ของ mintra ใน seed
-    await get('orders/TN-2610-000102', tokens.krit).expect(200); // ของ krit เอง
+    await get(`orders/${await seedOrderNo('000101')}`, tokens.krit).expect(404); // ของ mintra ใน seed
+    await get(`orders/${await seedOrderNo('000102')}`, tokens.krit).expect(200); // ของ krit เอง
   });
 
   it("lists never include another customer's rows", async () => {
@@ -285,7 +288,8 @@ describe('me-portal: IDOR — no cross-customer access', () => {
       }
     }
     const krit = await get('orders', tokens.krit).expect(200);
-    expect(krit.body.data.every((o: { orderNo: string }) => ['TN-2610-000102', 'TN-2609-000106'].includes(o.orderNo))).toBe(true);
+    const kritOrders = [await seedOrderNo('000102'), await seedOrderNo('000106')];
+    expect(krit.body.data.every((o: { orderNo: string }) => kritOrders.includes(o.orderNo))).toBe(true);
     expect((await get('resales', tokens.krit).expect(200)).body.data).toEqual([]);
     expect((await get('addresses', tokens.krit).expect(200)).body.data).toEqual([]);
     expect((await get('verify', tokens.krit).expect(200)).body.latest).toBeNull();

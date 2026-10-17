@@ -9,6 +9,7 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly requestId?: string,
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -16,13 +17,21 @@ export class ApiError extends Error {
 
 export async function api<T>(
   path: string,
-  init: { token?: string; method?: string; body?: unknown; revalidate?: number | false } = {},
+  init: {
+    token?: string;
+    method?: string;
+    body?: unknown;
+    revalidate?: number | false;
+    /** เช่น `Idempotency-Key` ของ endpoint ที่สร้าง order/payment */
+    headers?: Record<string, string>;
+  } = {},
 ): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     method: init.method ?? 'GET',
     headers: {
       'content-type': 'application/json',
       ...(init.token ? { authorization: `Bearer ${init.token}` } : {}),
+      ...init.headers,
     },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     ...(init.token || init.revalidate === false || init.method
@@ -36,6 +45,7 @@ export async function api<T>(
       body?.error.code ?? 'INTERNAL_ERROR',
       body?.error.message ?? res.statusText,
       body?.error.requestId,
+      body?.error.details,
     );
   }
   return (await res.json()) as T;
