@@ -39,7 +39,7 @@ const MAX_PREFS = 4;
 
 /**
  * ราคาต่อใบของเงื่อนไข = ราคาหน้าบัตรของโซนที่เลือก (ผู้ใช้ขอ 2026-10-16 — ลูกค้าไม่กรอกราคาเอง)
- * "โซนใดก็ได้" = ราคาโซนที่แพงที่สุด เพื่อให้ทุกโซนอยู่ในงบ (ได้โซนที่ถูกกว่า → คืนส่วนต่างตามกฎเดิม)
+ * ฟอร์มไม่มีตัวเลือก "โซนใดก็ได้ในงบนี้" แล้ว (ผู้ใช้ขอ 2026-10-16) — ไม่พบโซนจึงไม่ควรเกิด; ถ้าเกิดใช้ราคาโซนที่แพงที่สุด
  */
 function zonePriceSatang(zones: ListingDetail['zones'], zoneId: string | undefined) {
   const zone = zones.find((z) => z.id === zoneId);
@@ -224,13 +224,8 @@ export function RequestBuilder({
                           value={f.value}
                           onValueChange={f.onChange}
                           onBlur={f.onBlur}
-                          options={[
-                            ...listing.zones.map((z) => ({
-                              value: z.id,
-                              label: `${z.name} · ${formatTHB(z.faceValueSatang, { compact: true })}`,
-                            })),
-                            { value: '', label: t('anyZone') },
-                          ]}
+                          // ชื่อโซนอย่างเดียว ไม่มีราคา และไม่มี "โซนใดก็ได้ในงบนี้" (ผู้ใช้ขอ 2026-10-16) — ราคาดูที่ช่อง "ราคา"
+                          options={listing.zones.map((z) => ({ value: z.id, label: z.name }))}
                         />
                       )}
                     />
