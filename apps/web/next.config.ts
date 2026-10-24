@@ -28,6 +28,8 @@ const config: NextConfig = {
       },
     ];
   },
+  // ซ่อนปุ่ม "N" (Next.js Dev Tools) มุมจอตอน dev — ถ้ามี error จริง Next.js ยังแจ้งเหมือนเดิม
+  devIndicators: false,
 };
 
 export default withNextIntl(config);

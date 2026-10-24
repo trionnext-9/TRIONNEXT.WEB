@@ -11,6 +11,8 @@ const config: NextConfig = {
   basePath: '/admin',
   transpilePackages: ['@trionnext/ui'],
   poweredByHeader: false,
+  // ซ่อนปุ่ม "N" (Next.js Dev Tools) มุมจอตอน dev — ถ้ามี error จริง Next.js ยังแจ้งเหมือนเดิม
+  devIndicators: false,
   experimental: {
     // ฟอร์ม (server actions) ถูกส่งผ่านโดเมนหน้าเว็บ ต้องอนุญาต origin นั้น ไม่งั้นถูกปฏิเสธเป็น CSRF
     serverActions: { allowedOrigins: [webHost] },
