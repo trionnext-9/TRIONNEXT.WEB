@@ -1,0 +1,476 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-24T10:41:15.997Z",
+  "title": "Design System: Trion Next",
+  "extensions": {
+    "colorMeta": {
+      "signal-blue": {
+        "role": "primary",
+        "displayName": "Signal Blue",
+        "canonical": "oklch(54.615% 0.215 262.881)",
+        "tonalRamp": [
+          "oklch(15% 0.081 262.881)",
+          "oklch(25% 0.135 262.881)",
+          "oklch(35% 0.188 262.881)",
+          "oklch(45% 0.215 262.881)",
+          "oklch(55% 0.215 262.881)",
+          "oklch(65% 0.188 262.881)",
+          "oklch(80% 0.108 262.881)",
+          "oklch(95% 0.027 262.881)"
+        ]
+      },
+      "signal-blue-soft": {
+        "role": "primary",
+        "displayName": "Signal Blue Soft",
+        "canonical": "oklch(93.192% 0.032 255.585)",
+        "tonalRamp": [
+          "oklch(15% 0.012 255.585)",
+          "oklch(25% 0.02 255.585)",
+          "oklch(35% 0.028 255.585)",
+          "oklch(45% 0.032 255.585)",
+          "oklch(55% 0.032 255.585)",
+          "oklch(65% 0.028 255.585)",
+          "oklch(80% 0.016 255.585)",
+          "oklch(95% 0.004 255.585)"
+        ]
+      },
+      "signal-blue-night": {
+        "role": "primary",
+        "displayName": "Signal Blue Night",
+        "canonical": "oklch(71.374% 0.143 254.624)",
+        "tonalRamp": [
+          "oklch(15% 0.054 254.624)",
+          "oklch(25% 0.09 254.624)",
+          "oklch(35% 0.125 254.624)",
+          "oklch(45% 0.143 254.624)",
+          "oklch(55% 0.143 254.624)",
+          "oklch(65% 0.125 254.624)",
+          "oklch(80% 0.072 254.624)",
+          "oklch(95% 0.018 254.624)"
+        ]
+      },
+      "stage-red": {
+        "role": "secondary",
+        "displayName": "Stage Red",
+        "canonical": "oklch(63.683% 0.208 25.331)",
+        "tonalRamp": [
+          "oklch(15% 0.078 25.331)",
+          "oklch(25% 0.13 25.331)",
+          "oklch(35% 0.182 25.331)",
+          "oklch(45% 0.208 25.331)",
+          "oklch(55% 0.208 25.331)",
+          "oklch(65% 0.182 25.331)",
+          "oklch(80% 0.104 25.331)",
+          "oklch(95% 0.026 25.331)"
+        ]
+      },
+      "stage-red-soft": {
+        "role": "secondary",
+        "displayName": "Stage Red Soft",
+        "canonical": "oklch(93.564% 0.031 17.717)",
+        "tonalRamp": [
+          "oklch(15% 0.012 17.717)",
+          "oklch(25% 0.019 17.717)",
+          "oklch(35% 0.027 17.717)",
+          "oklch(45% 0.031 17.717)",
+          "oklch(55% 0.031 17.717)",
+          "oklch(65% 0.027 17.717)",
+          "oklch(80% 0.015 17.717)",
+          "oklch(95% 0.004 17.717)"
+        ]
+      },
+      "stage-red-night": {
+        "role": "secondary",
+        "displayName": "Stage Red Night",
+        "canonical": "oklch(71.063% 0.166 22.216)",
+        "tonalRamp": [
+          "oklch(15% 0.062 22.216)",
+          "oklch(25% 0.104 22.216)",
+          "oklch(35% 0.145 22.216)",
+          "oklch(45% 0.166 22.216)",
+          "oklch(55% 0.166 22.216)",
+          "oklch(65% 0.145 22.216)",
+          "oklch(80% 0.083 22.216)",
+          "oklch(95% 0.021 22.216)"
+        ]
+      },
+      "backstage-navy": {
+        "role": "neutral",
+        "displayName": "Backstage Navy",
+        "canonical": "oklch(20.768% 0.04 265.755)",
+        "tonalRamp": [
+          "oklch(15% 0.015 265.755)",
+          "oklch(25% 0.025 265.755)",
+          "oklch(35% 0.035 265.755)",
+          "oklch(45% 0.04 265.755)",
+          "oklch(55% 0.04 265.755)",
+          "oklch(65% 0.035 265.755)",
+          "oklch(80% 0.02 265.755)",
+          "oklch(95% 0.005 265.755)"
+        ]
+      },
+      "backstage-navy-muted": {
+        "role": "neutral",
+        "displayName": "Backstage Navy Muted",
+        "canonical": "oklch(82.626% 0.054 266.311)",
+        "tonalRamp": [
+          "oklch(15% 0.02 266.311)",
+          "oklch(25% 0.034 266.311)",
+          "oklch(35% 0.047 266.311)",
+          "oklch(45% 0.054 266.311)",
+          "oklch(55% 0.054 266.311)",
+          "oklch(65% 0.047 266.311)",
+          "oklch(80% 0.027 266.311)",
+          "oklch(95% 0.007 266.311)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(100% 0 89.876)",
+        "tonalRamp": [
+          "oklch(15% 0 89.876)",
+          "oklch(25% 0 89.876)",
+          "oklch(35% 0 89.876)",
+          "oklch(45% 0 89.876)",
+          "oklch(55% 0 89.876)",
+          "oklch(65% 0 89.876)",
+          "oklch(80% 0 89.876)",
+          "oklch(95% 0 89.876)"
+        ]
+      },
+      "paper-shade": {
+        "role": "neutral",
+        "displayName": "Paper Shade",
+        "canonical": "oklch(96.826% 0.007 247.896)",
+        "tonalRamp": [
+          "oklch(15% 0.003 247.896)",
+          "oklch(25% 0.004 247.896)",
+          "oklch(35% 0.006 247.896)",
+          "oklch(45% 0.007 247.896)",
+          "oklch(55% 0.007 247.896)",
+          "oklch(65% 0.006 247.896)",
+          "oklch(80% 0.003 247.896)",
+          "oklch(95% 0.001 247.896)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(92.876% 0.013 255.508)",
+        "tonalRamp": [
+          "oklch(15% 0.005 255.508)",
+          "oklch(25% 0.008 255.508)",
+          "oklch(35% 0.011 255.508)",
+          "oklch(45% 0.013 255.508)",
+          "oklch(55% 0.013 255.508)",
+          "oklch(65% 0.011 255.508)",
+          "oklch(80% 0.006 255.508)",
+          "oklch(95% 0.002 255.508)"
+        ]
+      },
+      "quiet-ink": {
+        "role": "neutral",
+        "displayName": "Quiet Ink",
+        "canonical": "oklch(50.528% 0.02 248.226)",
+        "tonalRamp": [
+          "oklch(15% 0.008 248.226)",
+          "oklch(25% 0.013 248.226)",
+          "oklch(35% 0.018 248.226)",
+          "oklch(45% 0.02 248.226)",
+          "oklch(55% 0.02 248.226)",
+          "oklch(65% 0.018 248.226)",
+          "oklch(80% 0.01 248.226)",
+          "oklch(95% 0.003 248.226)"
+        ]
+      },
+      "confirmed-green": {
+        "role": "status",
+        "displayName": "Confirmed Green",
+        "canonical": "oklch(51.478% 0.113 155.289)",
+        "tonalRamp": [
+          "oklch(15% 0.042 155.289)",
+          "oklch(25% 0.071 155.289)",
+          "oklch(35% 0.099 155.289)",
+          "oklch(45% 0.113 155.289)",
+          "oklch(55% 0.113 155.289)",
+          "oklch(65% 0.099 155.289)",
+          "oklch(80% 0.057 155.289)",
+          "oklch(95% 0.014 155.289)"
+        ]
+      },
+      "confirmed-green-soft": {
+        "role": "status",
+        "displayName": "Confirmed Green Soft",
+        "canonical": "oklch(94.176% 0.024 159.138)",
+        "tonalRamp": [
+          "oklch(15% 0.009 159.138)",
+          "oklch(25% 0.015 159.138)",
+          "oklch(35% 0.021 159.138)",
+          "oklch(45% 0.024 159.138)",
+          "oklch(55% 0.024 159.138)",
+          "oklch(65% 0.021 159.138)",
+          "oklch(80% 0.012 159.138)",
+          "oklch(95% 0.003 159.138)"
+        ]
+      },
+      "caution-amber": {
+        "role": "status",
+        "displayName": "Caution Amber",
+        "canonical": "oklch(55.4% 0.13 60.233)",
+        "tonalRamp": [
+          "oklch(15% 0.049 60.233)",
+          "oklch(25% 0.081 60.233)",
+          "oklch(35% 0.113 60.233)",
+          "oklch(45% 0.13 60.233)",
+          "oklch(55% 0.13 60.233)",
+          "oklch(65% 0.113 60.233)",
+          "oklch(80% 0.065 60.233)",
+          "oklch(95% 0.016 60.233)"
+        ]
+      },
+      "caution-amber-soft": {
+        "role": "status",
+        "displayName": "Caution Amber Soft",
+        "canonical": "oklch(94.785% 0.034 74.414)",
+        "tonalRamp": [
+          "oklch(15% 0.013 74.414)",
+          "oklch(25% 0.022 74.414)",
+          "oklch(35% 0.03 74.414)",
+          "oklch(45% 0.034 74.414)",
+          "oklch(55% 0.034 74.414)",
+          "oklch(65% 0.03 74.414)",
+          "oklch(80% 0.017 74.414)",
+          "oklch(95% 0.004 74.414)"
+        ]
+      },
+      "refusal-red": {
+        "role": "status",
+        "displayName": "Refusal Red",
+        "canonical": "oklch(50.281% 0.18 22.894)",
+        "tonalRamp": [
+          "oklch(15% 0.067 22.894)",
+          "oklch(25% 0.112 22.894)",
+          "oklch(35% 0.157 22.894)",
+          "oklch(45% 0.18 22.894)",
+          "oklch(55% 0.18 22.894)",
+          "oklch(65% 0.157 22.894)",
+          "oklch(80% 0.09 22.894)",
+          "oklch(95% 0.022 22.894)"
+        ]
+      },
+      "refusal-red-soft": {
+        "role": "status",
+        "displayName": "Refusal Red Soft",
+        "canonical": "oklch(93.581% 0.026 11.869)",
+        "tonalRamp": [
+          "oklch(15% 0.01 11.869)",
+          "oklch(25% 0.017 11.869)",
+          "oklch(35% 0.023 11.869)",
+          "oklch(45% 0.026 11.869)",
+          "oklch(55% 0.026 11.869)",
+          "oklch(65% 0.023 11.869)",
+          "oklch(80% 0.013 11.869)",
+          "oklch(95% 0.003 11.869)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "หัวข้อหลักของหน้า (h1) — 30px มือถือ → 36px จอใหญ่"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "หัวข้อ section — 24px → 30px"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "ชื่อการ์ดและกล่องเนื้อหา"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "ข้อความทั่วไป ย่อหน้ายาวจำกัด 60–65ch"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "badge ป้ายสถานะ ข้อความกำกับ"
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating-nav",
+        "value": "0 8px 30px -12px rgba(15,31,79,0.25)",
+        "purpose": "แถบเมนูทรงแคปซูลใน header"
+      },
+      {
+        "name": "menu-panel",
+        "value": "0 20px 50px -20px rgba(15,31,79,0.35)",
+        "purpose": "เมนู dropdown ที่กางจาก header"
+      },
+      {
+        "name": "lifted-surface",
+        "value": "0 30px 60px -30px rgba(15,23,42,0.35)",
+        "purpose": "พื้นที่ใหญ่ที่ลอยเหนือพื้นหลัง"
+      },
+      {
+        "name": "primary-glow",
+        "value": "0 18px 34px -14px rgba(37,99,235,0.75)",
+        "purpose": "ปุ่มหลักบนพื้นเข้ม/หน้า login"
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 4px rgba(37,99,235,0.15)",
+        "purpose": "วงรอบช่องกรอกที่กำลังใช้งาน"
+      }
+    ],
+    "motion": [
+      {
+        "name": "dropdown-in",
+        "value": "opacity 0→1, scale .96→1",
+        "purpose": "dropdown ขยายออกจากช่องที่กด"
+      },
+      {
+        "name": "drawer-slide",
+        "value": "translate -100% → 0",
+        "purpose": "เมนูลูกค้าเลื่อนจากซ้าย"
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation/transition 0.01ms",
+        "purpose": "ปิดการเคลื่อนไหวเมื่อ prefers-reduced-motion"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px",
+        "purpose": "แสดงแถบเมนูพนักงาน 256px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "การกระทำหลักหนึ่งอย่างต่อหน้า",
+      "html": "<button class=\"ds-btn ds-btn-primary\">ฝากกดบัตร</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:9999px;font:600 14px/1 \"IBM Plex Sans Thai\",system-ui,sans-serif;border:1px solid transparent;cursor:pointer;transition:background-color .15s,color .15s}.ds-btn:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.ds-btn-primary{background:#2563eb;color:#fff}.ds-btn-primary:hover{background:rgba(37,99,235,.9)}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "การกระทำรอง",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">ดูรายละเอียด</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:9999px;font:600 14px/1 \"IBM Plex Sans Thai\",system-ui,sans-serif;border:1px solid transparent;cursor:pointer;transition:background-color .15s,color .15s}.ds-btn:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.ds-btn-secondary{background:#fff;color:#2563eb;border-color:#2563eb}.ds-btn-secondary:hover{background:#dbeafe}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "การกระทำเบาๆ เช่น ยกเลิก ดูทั้งหมด",
+      "html": "<button class=\"ds-btn ds-btn-ghost\">ดูทั้งหมด</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:9999px;font:600 14px/1 \"IBM Plex Sans Thai\",system-ui,sans-serif;border:1px solid transparent;cursor:pointer;transition:background-color .15s,color .15s}.ds-btn:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.ds-btn-ghost{background:transparent;color:#2563eb}.ds-btn-ghost:hover{background:#dbeafe}"
+    },
+    {
+      "name": "Marquee Button",
+      "kind": "button",
+      "refersTo": "button-marquee",
+      "description": "แสงไฟเวที — ใช้น้อยมาก",
+      "html": "<button class=\"ds-btn ds-btn-marquee\">เปิดขายใน 2 ชม.</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:9999px;font:600 14px/1 \"IBM Plex Sans Thai\",system-ui,sans-serif;border:1px solid transparent;cursor:pointer;transition:background-color .15s,color .15s}.ds-btn:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.ds-btn-marquee{background:#ef4444;color:#0f172a}.ds-btn-marquee:hover{background:rgba(239,68,68,.9)}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "ช่องกรอกมาตรฐาน",
+      "html": "<input class=\"ds-input\" placeholder=\"ค้นหางาน ศิลปิน\" />",
+      "css": ".ds-input{width:100%;min-height:44px;padding:0 12px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;color:#0f172a;font:400 14px \"IBM Plex Sans Thai\",system-ui,sans-serif}.ds-input::placeholder{color:#5c6670}.ds-input:focus-visible{outline:2px solid #2563eb;outline-offset:1px}.ds-input[aria-invalid=true]{border-color:#b4232f}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "กล่องเนื้อหาแบน เส้นบาง ไม่มีเงา",
+      "html": "<div class=\"ds-card\"><h3 class=\"ds-card-title\">HARU 1st Fan Meeting</h3><p class=\"ds-card-body\">28 พ.ย. 2026 · ยูเนี่ยนฮอลล์</p></div>",
+      "css": ".ds-card{background:#fff;border:1px solid #e2e8f0;border-radius:24px;padding:20px;font-family:\"IBM Plex Sans Thai\",system-ui,sans-serif}.ds-card-title{margin:0 0 4px;font-size:18px;font-weight:600;color:#0f172a}.ds-card-body{margin:0;font-size:14px;line-height:1.65;color:#5c6670}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "ป้ายสถานะ จุดนำหน้า",
+      "html": "<span class=\"ds-badge\"><span class=\"ds-dot\"></span>รอเปิดขาย</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:9999px;background:#dbeafe;color:#2563eb;font:600 12px/1.4 \"IBM Plex Sans Thai\",system-ui,sans-serif;white-space:nowrap}.ds-dot{width:6px;height:6px;border-radius:9999px;background:currentColor}"
+    },
+    {
+      "name": "Floating Nav",
+      "kind": "nav",
+      "description": "แถบเมนูทรงแคปซูลลอยใน header",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\">ฝากกดบัตร</a><a href=\"#\">เช่ากล้อง</a><a href=\"#\">บัตรขายต่อ</a><a href=\"#\">ช่วยเหลือ</a></nav>",
+      "css": ".ds-nav{display:flex;gap:4px;padding:8px;border:1px solid #e2e8f0;border-radius:9999px;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);box-shadow:0 8px 30px -12px rgba(15,31,79,.25);font:600 14px \"IBM Plex Sans Thai\",system-ui,sans-serif}.ds-nav a{padding:10px 14px;border-radius:9999px;color:#0f172a;text-decoration:none}.ds-nav a:hover{background:#dbeafe}.ds-nav a:focus-visible{outline:2px solid #2563eb;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Backstage Concierge",
+    "overview": "Trion Next คือพนักงานหลังเวทีที่ดูแลคุณอย่างเงียบๆ: งาน ศิลปิน และบัตร เป็นพระเอกของทุกหน้า ส่วน UI รอบข้างสงบ มั่นคง และแม่นยำ ความพรีเมียมไม่ได้มาจากเอฟเฟกต์ แต่มาจากความประณีตของระยะห่าง ลำดับตัวอักษร และการบอกสถานะ/เรื่องเงินอย่างตรงไปตรงมา",
+    "keyCharacteristics": [
+      "พื้นขาว/กรมท่า ตัดน้ำเงินสัญญาณ — แดงปรากฏน้อยและมีความหมาย",
+      "ฟอนต์ไทยตัวเดียว ลำดับชั้นมาจากน้ำหนักและขนาด",
+      "ทรงแคปซูลสำหรับสิ่งที่กดได้ มุมโค้งใหญ่สำหรับพื้นที่",
+      "เงานุ่มอมกรมท่า ใช้เฉพาะของที่ลอยอยู่เหนือหน้า",
+      "รองรับทั้งสองโหมด ทั้งสองต้องดูตั้งใจเท่ากัน"
+    ],
+    "rules": [
+      {
+        "name": "The Marquee Rule",
+        "body": "Stage Red คือแสงไฟเวที ไม่ใช่สีตกแต่ง — ถ้าหน้าจอหนึ่งมีแดงมากกว่า 1–2 จุด แปลว่าใช้เกิน",
+        "section": "colors"
+      },
+      {
+        "name": "The Status Is Not Decoration Rule",
+        "body": "สีเขียว/อำพัน/แดงสถานะ ใช้บอกผลจริงของคำขอหรือเงินเท่านั้น",
+        "section": "colors"
+      },
+      {
+        "name": "The Thai-First Rule",
+        "body": "ทุกขนาดต้องทดสอบกับข้อความไทยที่มีสระบน-ล่างและวรรณยุกต์ซ้อน line-height ต่ำกว่า 1.25 ห้ามใช้กับข้อความไทย",
+        "section": "typography"
+      },
+      {
+        "name": "The Float-Only Rule",
+        "body": "การ์ดและพื้นที่ปกติไม่มีเงา เงาเป็นสัญญาณว่า \"สิ่งนี้ลอยอยู่เหนือหน้า\" เท่านั้น",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do ใช้ปุ่มสีเต็ม (Primary) กับการกระทำหลักหนึ่งอย่างต่อหน้า ที่เหลือใช้ Secondary/Ghost",
+      "Do ใช้ Stage Red เฉพาะจุดที่เป็นแสงไฟเวทีจริง (The Marquee Rule)",
+      "Do ให้ทุกสิ่งที่กดได้สูงอย่างน้อย 44px และมี focus-visible ที่เห็นชัด",
+      "Do ทดสอบทุกหน้าทั้งโหมดสว่างและมืด และบนจอ 360px",
+      "Do จำกัดย่อหน้ายาวไว้ที่ 60–65ch"
+    ],
+    "donts": [
+      "Don't ใส่เงาให้การ์ดหรือพื้นที่ปกติ — เงาสำหรับของที่ลอยเท่านั้น",
+      "Don't ใช้ตัวหนังสือไล่สี (gradient text) หรือแถบสีหนาด้านข้างการ์ด",
+      "Don't ขยายสไตล์ไล่สีม่วง-น้ำเงินของโปสเตอร์ชั่วคราวไปที่ส่วนอื่น",
+      "Don't ใช้สีสถานะ (เขียว/อำพัน/แดง) เป็นสีตกแต่ง",
+      "Don't ใช้ line-height ต่ำกว่า 1.25 กับข้อความไทย"
+    ]
+  }
+}
