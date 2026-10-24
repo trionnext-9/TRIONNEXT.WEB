@@ -118,150 +118,125 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     <>
       <h1 className="sr-only">Trion Next — {t('heroTitle')}</h1>
 
-      {/* 0. โชว์รีลงานคอนเสิร์ตแบบเกลียว 3 มิติ (หมุนได้) — ธีมมืด เกือบเต็มจอ */}
+      {/* 0. โชว์รีลงานคอนเสิร์ตแบบเกลียว 3 มิติ (หมุนได้) — ธีมมืด เกือบเต็มจอ
+          เต็มความกว้างจอ ชนใต้แถบเมนู ไม่เป็นกล่องลอยมีขอบโค้ง (ผู้ใช้ขอ 2026-10-19 ให้หน้าแรกต่อกันเป็นหน้ายาวหน้าเดียว) */}
       {showreel.length > 0 ? (
-        <div className="full-bleed -mt-5 px-3">
-          <div className="mx-auto max-w-[90rem]">
-            <ShowreelSpiral events={showreel} />
-          </div>
+        <div className="full-bleed -mt-8">
+          <ShowreelSpiral events={showreel} />
         </div>
       ) : null}
 
-      {/* 1. แผงเริ่มต้น: ค้นหาแบบ command bar + ทางลัด 4 บริการ — สิ่งที่ผู้ใช้ทำบ่อยที่สุดอยู่บนสุด */}
-      <section
-        aria-labelledby="dock-title"
-        className={`relative isolate rounded-[2rem] bg-gradient-to-br from-primary/50 via-line to-marquee/40 p-px shadow-[0_30px_80px_-40px_rgba(37,99,235,0.55)] ${showreel.length > 0 ? '-mt-8' : ''}`}
-      >
-        <span
-          aria-hidden
-          className="absolute -left-10 -top-10 -z-10 size-48 rounded-full bg-primary/25 blur-3xl"
-        />
-        <span
-          aria-hidden
-          className="absolute -bottom-12 -right-6 -z-10 size-48 rounded-full bg-marquee/15 blur-3xl"
-        />
-        <div className="flex flex-col gap-5 rounded-[calc(2rem-1px)] bg-surface/95 p-4 backdrop-blur-xl sm:gap-6 sm:p-7">
-          <div className="flex flex-col gap-2">
-            {openCount > 0 ? (
-              <Link
-                href="/events?status=open"
-                className="flex w-fit items-center gap-2 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success hover:underline"
-              >
-                <span aria-hidden className="relative flex size-2">
-                  <span className="absolute inline-flex size-full rounded-full bg-success opacity-75 motion-safe:animate-ping" />
-                  <span className="relative inline-flex size-2 rounded-full bg-success" />
-                </span>
-                {t('dockLive', { n: openCount })}
-              </Link>
-            ) : null}
-            <h2
-              id="dock-title"
-              className="font-display text-2xl font-bold tracking-tight sm:text-3xl"
+      {/* 1. แผงเริ่มต้น: ค้นหาแบบ command bar + ทางลัด 4 บริการ — สิ่งที่ผู้ใช้ทำบ่อยที่สุดอยู่บนสุด
+          วางบนพื้นหน้าเว็บตรงๆ ไม่มีกรอบ/เงา/พื้นการ์ดครอบ (ผู้ใช้ขอ 2026-10-19) */}
+      <section aria-labelledby="dock-title" className="flex flex-col gap-5 sm:gap-6">
+        <div className="flex flex-col gap-2">
+          {openCount > 0 ? (
+            <Link
+              href="/events?status=open"
+              className="flex w-fit items-center gap-2 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success hover:underline"
             >
-              {t('dockTitle')}
-            </h2>
-          </div>
+              <span aria-hidden className="relative flex size-2">
+                <span className="absolute inline-flex size-full rounded-full bg-success opacity-75 motion-safe:animate-ping" />
+                <span className="relative inline-flex size-2 rounded-full bg-success" />
+              </span>
+              {t('dockLive', { n: openCount })}
+            </Link>
+          ) : null}
+          <h2
+            id="dock-title"
+            className="font-display text-2xl font-bold tracking-tight sm:text-3xl"
+          >
+            {t('dockTitle')}
+          </h2>
+        </div>
 
-          {/* command bar: ไอคอน + ช่องค้นหา + ปุ่มอยู่ในแคปซูลเดียว */}
-          <div className="flex flex-col gap-3">
-            <form
-              role="search"
-              action={searchAction}
-              className="flex min-h-16 items-center gap-2 rounded-full border border-line bg-surface-2 py-2 pl-5 pr-2 transition-shadow focus-within:border-primary focus-within:bg-surface focus-within:shadow-[0_0_0_4px_rgba(37,99,235,0.15)]"
+        {/* command bar: ไอคอน + ช่องค้นหา + ปุ่มอยู่ในแคปซูลเดียว */}
+        <div className="flex flex-col gap-3">
+          <form
+            role="search"
+            action={searchAction}
+            className="flex min-h-16 items-center gap-2 rounded-full border border-line bg-surface-2 py-2 pl-5 pr-2 transition-shadow focus-within:border-primary focus-within:bg-surface focus-within:shadow-[0_0_0_4px_rgba(37,99,235,0.15)]"
+          >
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              className="size-5 shrink-0 text-muted"
             >
-              <svg
-                aria-hidden
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                className="size-5 shrink-0 text-muted"
-              >
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-3.5-3.5" />
-              </svg>
-              <label htmlFor="q-dock" className="sr-only">
-                {tn('searchPlaceholder')}
-              </label>
-              <input
-                id="q-dock"
-                name="q"
-                type="search"
-                placeholder={tn('searchPlaceholder')}
-                className="min-h-11 w-full min-w-0 bg-transparent text-base text-ink placeholder:text-muted focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-primary px-4 font-semibold text-primary-ink hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-6"
-              >
-                <span className="sr-only sm:not-sr-only">{tn('search')}</span>
-                <span aria-hidden>→</span>
-              </button>
-            </form>
-            {popular.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-2 pl-1">
-                <span className="text-xs font-semibold text-muted">{t('dockPopular')}</span>
-                {popular.map((name) => (
-                  <Link
-                    key={name}
-                    href={`/search?q=${encodeURIComponent(name)}`}
-                    className="inline-flex min-h-9 items-center rounded-full border border-line px-3 text-xs font-semibold hover:border-primary hover:bg-primary-soft hover:text-primary"
-                  >
-                    {name}
-                  </Link>
-                ))}
-              </div>
-            ) : null}
-          </div>
-
-          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            {shortcuts.map((s) => (
-              <li key={s.href} className={s.primary ? 'col-span-2 lg:col-span-1' : undefined}>
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <label htmlFor="q-dock" className="sr-only">
+              {tn('searchPlaceholder')}
+            </label>
+            <input
+              id="q-dock"
+              name="q"
+              type="search"
+              placeholder={tn('searchPlaceholder')}
+              className="min-h-11 w-full min-w-0 bg-transparent text-base text-ink placeholder:text-muted focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-primary px-4 font-semibold text-primary-ink hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-6"
+            >
+              <span className="sr-only sm:not-sr-only">{tn('search')}</span>
+              <span aria-hidden>→</span>
+            </button>
+          </form>
+          {popular.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2 pl-1">
+              <span className="text-xs font-semibold text-muted">{t('dockPopular')}</span>
+              {popular.map((name) => (
                 <Link
-                  href={s.href}
-                  className={`group relative flex h-full min-h-32 flex-col justify-between gap-4 overflow-hidden rounded-[1.5rem] border p-4 transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:hover:-translate-y-0.5 sm:min-h-36 sm:p-5 ${
+                  key={name}
+                  href={`/search?q=${encodeURIComponent(name)}`}
+                  className="inline-flex min-h-9 items-center rounded-full border border-line px-3 text-xs font-semibold hover:border-primary hover:bg-primary-soft hover:text-primary"
+                >
+                  {name}
+                </Link>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        {/* ทางลัด 3 บริการ: ไม่เป็นการ์ด ไม่มีกรอบ/พื้น/เงา คั่นด้วยเส้นบางแบบส่วน "4 ขั้น" (ผู้ใช้ขอ 2026-10-19)
+            มือถือ–แท็บเล็ตเรียงเป็นแถวลงมา, จอ ≥1024px 3 คอลัมน์; บริการหลัก (ฝากกด) เด่นด้วยไอคอนและลูกศรพื้นสีฟ้า */}
+        <ul className="grid border-y border-line max-lg:divide-y max-lg:divide-line lg:grid-cols-3 lg:divide-x lg:divide-line">
+          {shortcuts.map((s) => (
+            <li key={s.href} className="lg:px-6 lg:first:pl-0 lg:last:pr-0">
+              <Link
+                href={s.href}
+                className="group flex min-h-20 items-center gap-4 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <span
+                  className={`grid size-11 shrink-0 place-items-center rounded-2xl ${s.primary ? 'bg-primary text-primary-ink' : 'bg-primary-soft text-primary'}`}
+                >
+                  {s.icon}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="font-display text-lg font-bold leading-tight group-hover:text-primary">
+                    {s.label}
+                  </span>
+                  <span className="text-xs leading-snug text-muted">{s.hint}</span>
+                </span>
+                <span
+                  aria-hidden
+                  className={`grid size-8 shrink-0 place-items-center rounded-full text-sm transition-transform duration-300 group-hover:-rotate-45 ${
                     s.primary
-                      ? 'border-transparent bg-gradient-to-br from-primary to-navy text-primary-ink shadow-[0_16px_40px_-18px_rgba(37,99,235,0.8)]'
-                      : 'border-line bg-surface hover:border-primary/40 hover:shadow-[0_16px_40px_-24px_rgba(15,31,79,0.4)]'
+                      ? 'bg-primary text-primary-ink'
+                      : 'bg-surface-2 text-ink group-hover:bg-primary group-hover:text-primary-ink'
                   }`}
                 >
-                  {s.primary ? (
-                    <span
-                      aria-hidden
-                      className="absolute -right-8 -top-8 size-28 rounded-full bg-white/15 blur-2xl"
-                    />
-                  ) : null}
-                  <span className="flex items-start justify-between">
-                    <span
-                      className={`grid size-11 place-items-center rounded-2xl ${s.primary ? 'bg-white/15' : 'bg-primary-soft text-primary'}`}
-                    >
-                      {s.icon}
-                    </span>
-                    <span
-                      aria-hidden
-                      className={`grid size-8 place-items-center rounded-full text-sm transition-transform duration-300 group-hover:-rotate-45 ${
-                        s.primary
-                          ? 'bg-white text-primary'
-                          : 'bg-surface-2 text-ink group-hover:bg-primary group-hover:text-primary-ink'
-                      }`}
-                    >
-                      →
-                    </span>
-                  </span>
-                  <span className="flex flex-col gap-0.5">
-                    <span className="font-display text-lg font-bold leading-tight">{s.label}</span>
-                    <span
-                      className={`text-xs leading-snug ${s.primary ? 'text-white/85' : 'text-muted'}`}
-                    >
-                      {s.hint}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+                  →
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* 2. วิธีใช้บริการกดแทน 4 ขั้น — เล็กๆ ไว้อ่าน ไม่แย่งความเด่น */}

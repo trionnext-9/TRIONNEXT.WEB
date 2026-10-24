@@ -225,7 +225,7 @@ export function ShowreelSpiral({ events }: { events: ShowreelEvent[] }) {
     <section
       aria-labelledby="showreel-title"
       aria-roledescription="carousel"
-      className="relative isolate h-[calc(100svh-11rem)] min-h-[32rem] overflow-hidden rounded-[2rem] bg-[#0f172a] text-white md:h-[calc(100svh-6.5rem)] md:min-h-[36rem]"
+      className="relative isolate h-[calc(100svh-11rem)] min-h-[32rem] overflow-hidden bg-[#0f172a] text-white md:h-[calc(100svh-6.5rem)] md:min-h-[36rem]"
     >
       <h2 id="showreel-title" className="sr-only">
         {t('showreelTitle')}
