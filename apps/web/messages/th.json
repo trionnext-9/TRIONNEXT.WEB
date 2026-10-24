@@ -28,8 +28,8 @@
     "backOffice": "ไปหลังบ้าน",
     "myMenu": "เมนูของฉัน",
     "closeMenu": "ปิดเมนู",
+    "toggleMenu": "เปิด/ปิดแถบเมนู",
     "home": "หน้าแรก",
-    "backOfficeHome": "หน้าหลักหลังบ้าน",
     "limited": "จำกัด"
   },
   "footer": {

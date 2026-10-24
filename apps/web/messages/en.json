@@ -28,8 +28,8 @@
     "backOffice": "Go to back office",
     "myMenu": "My menu",
     "closeMenu": "Close menu",
+    "toggleMenu": "Show/hide menu",
     "home": "Home",
-    "backOfficeHome": "Back office home",
     "limited": "Limited"
   },
   "footer": {

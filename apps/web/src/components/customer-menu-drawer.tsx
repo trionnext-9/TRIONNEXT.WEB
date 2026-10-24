@@ -14,6 +14,7 @@ export function CustomerMenuDrawer({
   groups,
   logoutLabel,
   logoutAction,
+  desktopHidden = false,
 }: {
   label: string;
   closeLabel: string;
@@ -22,6 +23,8 @@ export function CustomerMenuDrawer({
   groups: SideNavGroup[];
   logoutLabel: string;
   logoutAction: () => Promise<void>;
+  /** ซ่อนปุ่ม ☰ ที่จอ ≥1280px (ทีมงานมีแถบเมนูค้างทางซ้ายแล้ว — StaffSidebar) */
+  desktopHidden?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -47,7 +50,7 @@ export function CustomerMenuDrawer({
         aria-expanded={open}
         aria-controls="customer-menu"
         aria-label={label}
-        className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+        className={`-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary ${desktopHidden ? 'xl:hidden' : ''}`}
       >
         <svg
           aria-hidden

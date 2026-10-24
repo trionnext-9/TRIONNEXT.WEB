@@ -10,6 +10,7 @@ import { getMe, getStaff, getToken } from '@/lib/session';
 
 import { CustomerMenuDrawer } from './customer-menu-drawer';
 import { SearchForm } from './search-form';
+import { StaffSidebarToggle } from './staff-sidebar-toggle';
 
 export async function SiteHeader() {
   const t = await getTranslations('nav');
@@ -123,8 +124,11 @@ export async function SiteHeader() {
               groups={navGroups}
               logoutLabel={t('logout')}
               logoutAction={logout}
+              desktopHidden={!me}
             />
           ) : null}
+          {/* ทีมงานจอ ≥1280px: ☰ ปิด-เปิดแถบเมนูที่ค้างทางซ้ายแทนการเปิดแผงเมนู */}
+          {!me && navGroups ? <StaffSidebarToggle label={t('toggleMenu')} /> : null}
           <nav
             aria-label={t('menu')}
             className="order-3 -ml-2 flex w-full shrink-0 gap-0.5 overflow-x-auto pb-1 text-sm font-semibold lg:order-none lg:w-auto lg:overflow-visible lg:pb-0 xl:gap-1"

@@ -35,12 +35,12 @@ export const getMe = cache(async (): Promise<Me | null> => {
   }
 });
 
-/** ทีมงานที่ล็อกอินหลังบ้านอยู่ (Demo Mode) หรือ null — ใช้แค่แสดงสถานะบน header */
-export async function getStaff(): Promise<Staff | null> {
+/** ทีมงานที่ล็อกอินหลังบ้านอยู่ (Demo Mode) หรือ null — ใช้แสดงสถานะบน header และแถบเมนูทีมงาน; cache ต่อ request */
+export const getStaff = cache(async (): Promise<Staff | null> => {
   const token = (await cookies()).get(ADMIN_SESSION_COOKIE)?.value;
   if (!token) return null;
   return api<Staff>('/admin/me', { token }).catch(() => null);
-}
+});
 
 /** ใช้ในหน้า Account: ไม่มี session → ไปหน้า login พร้อม ?next= */
 export async function requireToken(locale: string, next: string): Promise<string> {

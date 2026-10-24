@@ -89,12 +89,22 @@
   }
 }
 
-/* ส่วนที่กว้างเต็มจอ (เช่น โชว์รีลหน้าแรก) */
+/* ส่วนที่กว้างเต็มจอ (เช่น โชว์รีลหน้าแรก) — ถ้ามีแถบเมนูทีมงานค้างทางซ้าย กว้างเต็มเฉพาะพื้นที่ทางขวาของแถบ */
 .full-bleed {
   position: relative;
   left: 50%;
-  width: 100vw;
+  width: calc(100vw - var(--tn-sidebar-w, 0px));
   translate: -50% 0;
+}
+
+/* แถบเมนูทีมงาน (StaffSidebar, w-64) แสดงที่จอ ≥1280px — ปุ่ม ☰ (StaffSidebarToggle) ปิดได้ผ่าน data-admin-nav บน <html> */
+@media (min-width: 80rem) {
+  html:not([data-admin-nav='closed']) body:has(#staff-sidebar) {
+    --tn-sidebar-w: 16rem;
+  }
+  html[data-admin-nav='closed'] #staff-sidebar {
+    display: none;
+  }
 }
 
 /* แถบเมนูของลูกค้า (CustomerMenuDrawer) */

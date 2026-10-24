@@ -17,10 +17,8 @@ export async function staffNavGroups(staff: Staff): Promise<SideNavGroup[]> {
   return [
     {
       label: '',
-      items: [
-        { href: '/', label: t('home') },
-        { href: admin, label: t('backOfficeHome'), external: true },
-      ],
+      // ไม่มีเมนู "หน้าหลักหลังบ้าน" (ผู้ใช้ขอ 2026-10-24) — แต่ละเมนูลิงก์ไปหน้าข้อมูลของโมดูลนั้นตรงๆ
+      items: [{ href: '/', label: t('home') }],
     },
     ...Object.entries(groupsOf(visible.map((x) => x.m))).map(([group, mods]) => ({
       label: group,
