@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { type ReactNode } from 'react';
 
 import { logout } from '@/lib/actions';
@@ -33,25 +32,25 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
       </div>
 
       <div className="flex flex-1 flex-col md:flex-row">
+        {/* หน้าตาเดียวกับแถบเมนูทีมงานบนหน้าเว็บ (apps/web staff-sidebar): กดเมนูจากหน้าเว็บมาหลังบ้านแล้วแถบไม่เปลี่ยน
+            (ผู้ใช้ขอ 2026-10-24) — ชื่อ/อีเมลด้านบน, พื้นขาว, หัวข้อกลุ่มสีน้ำเงินขนาดเท่ารายการ, ค้างเต็มความสูงจอ */}
         <aside
           id="admin-sidebar"
-          className="border-b border-line bg-surface-2 md:w-64 md:shrink-0 md:border-b-0 md:border-r"
+          className="border-b border-line bg-surface md:sticky md:top-0 md:flex md:h-dvh md:w-64 md:shrink-0 md:flex-col md:gap-3 md:self-start md:overflow-y-auto md:border-b-0 md:border-r md:px-3 md:pb-6 md:pt-4"
         >
-          <div className="flex items-center justify-between gap-3 px-4 py-4">
-            <Link href="/" className="text-lg font-bold tracking-tight">
-              TRION <span className="text-primary">NEXT</span>{' '}
-              <span className="text-xs font-semibold text-ink">Admin</span>
-            </Link>
-          </div>
+          <span className="hidden min-w-0 flex-col px-3 md:flex">
+            <span className="truncate font-semibold">{admin.name}</span>
+            <span className="truncate text-xs text-ink">{admin.email}</span>
+          </span>
           <nav
             aria-label="เมนูหลังบ้าน"
-            className="flex gap-1 overflow-x-auto px-2 pb-3 md:flex-col md:overflow-visible md:px-3"
+            className="flex gap-0.5 overflow-x-auto px-2 py-3 md:flex-col md:overflow-visible md:p-0"
           >
-            {/* เมนูแรกพาไปหน้าแรกของเว็บลูกค้า; หน้าหลักของหลังบ้านเข้าได้จากโลโก้ด้านบน */}
+            {/* เมนูแรกพาไปหน้าแรกของเว็บลูกค้า */}
             <SideLink href={process.env.WEB_URL ?? 'http://localhost:3002'}>หน้าแรก</SideLink>
             {Object.entries(groups).map(([group, mods]) => (
-              <div key={group} className="contents md:flex md:flex-col md:gap-1">
-                <span className="hidden px-3 pb-1 pt-4 text-xs font-bold text-ink md:block">
+              <div key={group} className="contents md:flex md:flex-col md:gap-0.5">
+                <span className="hidden px-3 pb-1 pt-5 text-sm font-bold text-primary md:block">
                   {group}
                 </span>
                 {mods.map((m) => (
