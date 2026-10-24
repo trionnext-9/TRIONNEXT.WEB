@@ -4,6 +4,7 @@ AI agent: อัปเดตไฟล์นี้ทุกครั้งที�
 
 | วันที่ | Prompt | สถานะ | สิ่งที่ทำ | ค้าง / หมายเหตุ |
 | --- | --- | --- | --- | --- |
+| 2026-10-24 | — | ✅ | อัปเกรด Next.js 16.4.0 → 16.4.3 (web + admin) เพราะ 16.4.0 มีช่องโหว่ตาม security advisory; ตั้ง `experimental.agentUpgrade: 'security'` ใน `apps/web/next.config.ts` (เป็นค่าเริ่มต้นของ Next.js อยู่แล้ว) | branch dependabot `minor-and-patch` ยังเสนอ next 16.4.1 — ถ้าจะ merge ต้องไม่ลดเวอร์ชันลงจาก 16.4.3 |
 | 2026-10-08 | 00, 01 (+ หน้าเว็บจาก 04/05 บางส่วน) | 🟡 | Monorepo (pnpm + Turborepo), Docker services, Prisma schema 63 ตาราง + constraint §4 + sequence เลขเอกสาร + seed, state machines ทุกตัว, money/pricing/settlement, API (NestJS: health, catalog, agent quote, me/requests, me/tickets, dev login), worker (`listing-close`), UI tokens/components, เว็บลูกค้า 15 หน้า (ไทย/อังกฤษ) | ดูหัวข้อ "บันทึกรอบ 2026-10-08" ด้านล่าง |
 | 2026-10-06 | — | ✅ | D15: กดไม่สำเร็จ = คืนค่าบัตรเต็ม ไม่คืนค่าบริการ (แก้ `00`, `01`, `02`, `04`, `05`, `07`, `08`, `09`, prompts 06/08) | รอยืนยัน Q1g (ฐานคิดค่าบริการที่เก็บ), Q1h (ปฏิเสธ/ไม่ตอบทางเลือก + คูปอง) |
 | 2026-10-06 | — | ✅ | v1.1: เปลี่ยนบริการบัตรเป็น Booking Agent (กดบัตรแทน), แก้ความไม่สอดคล้องจาก review | รอเริ่ม `prompts/00-bootstrap.md` |
