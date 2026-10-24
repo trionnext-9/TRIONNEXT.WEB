@@ -26,7 +26,8 @@ export function AccountSideNav({
       {groups.map((g) => (
         <div key={g.label || 'main'} className="flex flex-col gap-0.5">
           {g.label ? (
-            <span className="px-3 pb-1 pt-5 text-xs font-bold text-ink">{g.label}</span>
+            // หัวข้อกลุ่ม: สีน้ำเงิน ขนาดเท่ารายการ (ผู้ใช้ขอ 2026-10-24) — ตัวหนาแยกจากรายการที่เป็น font-medium
+            <span className="px-3 pb-1 pt-5 text-sm font-bold text-primary">{g.label}</span>
           ) : null}
           {g.items.map((it) => {
             const active = it.external

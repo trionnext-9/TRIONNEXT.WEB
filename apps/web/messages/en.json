@@ -452,10 +452,6 @@
         "label": "My resales",
         "desc": "Tickets you listed, sale status, delivery, sales history"
       },
-      "orders": {
-        "label": "Orders & receipts",
-        "desc": "Payment history, PDF receipts, tax invoices, refund status"
-      },
       "wallet": {
         "label": "Wallet",
         "desc": "Available / pending / held balance, transactions, withdrawals"

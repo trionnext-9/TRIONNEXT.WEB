@@ -17,7 +17,7 @@ export const ACCOUNT_MENU: AccountMenuItem[] = [
   { key: 'tickets', href: '/account/tickets', group: 'services', ready: true },
   { key: 'rentals', href: '/account/rentals', group: 'services', ready: true, prompt: '11' },
   { key: 'resales', href: '/account/resales', group: 'services', ready: true, prompt: '13' },
-  { key: 'orders', href: '/account/orders', group: 'services', ready: true, prompt: '07' },
+  // "ออเดอร์ & ใบเสร็จ" ไม่อยู่ในเมนูลูกค้า (ผู้ใช้ขอ 2026-10-24) — หน้า /account/orders ยังอยู่ ลิงก์จากหน้าการเช่า
   { key: 'wallet', href: '/account/wallet', group: 'money', ready: true, prompt: '12' },
   { key: 'coupons', href: '/account/coupons', group: 'money', ready: true, prompt: '07' },
   {
