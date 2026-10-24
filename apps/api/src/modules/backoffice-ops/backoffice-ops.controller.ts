@@ -8,6 +8,7 @@ import {
   AdminAuthGuard,
   type AuthAdmin,
   CurrentAdmin,
+  RequireModule,
   RequirePermission,
   requireAccess,
 } from '../../common/auth';
@@ -96,6 +97,7 @@ export class BackofficeOpsController {
 
   // ───────── คำขอฝากกด ─────────
   @Get('requests')
+  @RequireModule('requests')
   @RequirePermission('requests')
   async requests(
     @CurrentAdmin() admin: AuthAdmin,
@@ -205,6 +207,7 @@ export class BackofficeOpsController {
   }
 
   @Get('requests/:id')
+  @RequireModule('requests')
   @RequirePermission('requests')
   async request(@CurrentAdmin() admin: AuthAdmin, @Param('id') id: string) {
     const access = requireAccess(admin, 'requests');
@@ -457,6 +460,7 @@ export class BackofficeOpsController {
 
   // ───────── On-sale Planner ─────────
   @Get('onsale')
+  @RequireModule('onsale')
   @RequirePermission('planner')
   async onsale() {
     const [listings, agents, maxPerAgent, leadHours] = await Promise.all([
@@ -494,8 +498,9 @@ export class BackofficeOpsController {
           },
         },
       }),
+      // ทีมงานที่มอบหมายงานกดบัตรได้ = ADMIN ทุกคน (เดิม role AGENT — รวมเป็น ADMIN 2026-10-24)
       this.prisma.db.adminUser.findMany({
-        where: { isActive: true, roles: { has: 'AGENT' } },
+        where: { isActive: true, roles: { has: 'ADMIN' } },
         select: { id: true, name: true },
         orderBy: { name: 'asc' },
       }),
@@ -570,6 +575,7 @@ export class BackofficeOpsController {
 
   // ───────── Agent Console ─────────
   @Get('agent-console')
+  @RequireModule('agent-console')
   @RequirePermission('agentConsole')
   async agentConsole(@CurrentAdmin() admin: AuthAdmin, @Query('view') view?: string) {
     const access = requireAccess(admin, 'agentConsole');
@@ -714,6 +720,7 @@ export class BackofficeOpsController {
 
   // ───────── ตรวจผลการกดบัตร ─────────
   @Get('result-review')
+  @RequireModule('result-review')
   @RequirePermission('resultReview')
   async resultReview(@CurrentAdmin() admin: AuthAdmin, @Query('status') statusQ?: string) {
     const status = statusQ === 'ALL' ? undefined : (pick(REVIEW_STATUSES, statusQ) ?? 'PENDING');
@@ -816,6 +823,7 @@ export class BackofficeOpsController {
 
   // ───────── บัญชีที่ใช้กด (ไม่มี secret ใน response ทุกกรณี) ─────────
   @Get('booking-accounts')
+  @RequireModule('booking-accounts')
   @RequirePermission('bookingAccounts')
   async bookingAccounts(@CurrentAdmin() admin: AuthAdmin) {
     const access = requireAccess(admin, 'bookingAccounts');
@@ -870,6 +878,7 @@ export class BackofficeOpsController {
 
   // ───────── ส่งมอบบัตร ─────────
   @Get('deliveries')
+  @RequireModule('deliveries')
   @RequirePermission('deliveries')
   async deliveries(@Query('status') statusQ?: string) {
     const DELIVERY: BookingRequestStatus[] = ['SECURED', 'DELIVERED', 'COMPLETED', 'DISPUTED'];
@@ -955,6 +964,7 @@ export class BackofficeOpsController {
 
   // ───────── บัตรทั้งหมด ─────────
   @Get('tickets')
+  @RequireModule('tickets')
   @RequirePermission('tickets')
   async tickets(@Query('status') statusQ?: string) {
     const status = pick(TICKET_STATUSES, statusQ);
@@ -1019,6 +1029,7 @@ export class BackofficeOpsController {
 
   // ───────── งาน (Listings) ─────────
   @Get('events')
+  @RequireModule('events')
   @RequirePermission('listings')
   async events(@Query('status') statusQ?: string) {
     const status = pick(LISTING_STATUSES, statusQ);
@@ -1092,6 +1103,7 @@ export class BackofficeOpsController {
   }
 
   @Get('events/:id')
+  @RequireModule('events')
   @RequirePermission('listings')
   async event(@Param('id') id: string) {
     const l = await this.prisma.db.eventListing.findFirst({
@@ -1202,6 +1214,7 @@ export class BackofficeOpsController {
 
   // ───────── แพลตฟอร์มต้นทาง ─────────
   @Get('platforms')
+  @RequireModule('platforms')
   @RequirePermission('listings')
   async platforms() {
     const rows = await this.prisma.db.sourcePlatform.findMany({

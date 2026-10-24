@@ -17,6 +17,8 @@ export interface Staff {
   name: string;
   email: string;
   roles: string[];
+  /** เมนูหลังบ้านที่ Super Admin ปิดไว้สำหรับคนนี้ — ไม่แสดงในเมนูทีมงาน */
+  hiddenModules: string[];
 }
 
 export async function getToken(): Promise<string | null> {

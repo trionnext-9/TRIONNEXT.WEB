@@ -135,43 +135,44 @@ Filter ที่รองรับ: `priceMin`, `priceMax`, `dateFrom`, `dateTo`
 
 ## B. Admin (`apps/admin`, ใช้โดเมนเดียวกับเว็บที่ `/admin` — Next.js Multi-Zones; แยกเป็น `admin.trionnext.com` ได้ด้วยการตั้ง env)
 
-Roles: `SUPER_ADMIN`, `OPS`, `AGENT`, `FINANCE`, `CONTENT`, `SUPPORT` — **ตารางสิทธิ์ที่ถูกต้องที่สุดอยู่ใน `06-security-nfr.md` §4** (คอลัมน์ Roles ด้านล่างเป็นสรุป)
+Roles: `SUPER_ADMIN`, `ADMIN` (D16 — รวม OPS/AGENT/FINANCE/CONTENT/SUPPORT เดิม) — **ตารางสิทธิ์ที่ถูกต้องที่สุดอยู่ใน `06-security-nfr.md` §4** (คอลัมน์ Roles ด้านล่างเป็นสรุป; `ADMIN` เห็นจริงเฉพาะเมนูของทีมที่อยู่ — กำหนดที่หน้า "สิทธิ์การมองเห็น")
 
 | เมนู | Route | Roles | New | หน้าที่ |
 | --- | --- | --- | --- | --- |
 | Login + 2FA | `/login`, `/2fa` | ทุก role | ✚ | TOTP บังคับ |
 | Dashboard | `/` | ทุก role (ข้อมูลตามสิทธิ์) | | งานเปิดขายวันนี้/สัปดาห์นี้ + คำขอที่ยังไม่มอบหมาย, คำขอรอตัดสินใจ, รอตรวจผล, งานรออนุมัติ, rental ที่ต้องรับ/คืนวันนี้, ยอดวันนี้ |
-| Manage Users | `/users`, `/users/[id]` | SUPER, OPS, SUPPORT | | ค้นหา, ดู order/rental/resale, ระงับบัญชี, reset |
-| Verify User (KYC) | `/kyc`, `/kyc/[id]` | OPS | | queue ตรวจบัตรประชาชน + เซลฟี่ |
-| Source Platforms | `/platforms` | OPS | ✚ | แพลตฟอร์มขายบัตรต้นทาง: วิธีกดที่อนุญาต, วิธีส่งมอบ, โอนบัตรได้ไหม, ข้อจำกัด |
-| Manage Events (Listings) | `/events`, `/events/new`, `/events/[id]` | OPS, CONTENT | | งานที่เปิดรับฝากกด: แพลตฟอร์ม, ลิงก์, วันเปิดขาย, รอบ, โซน/ราคา, capacity, เวลาปิดรับ, ค่าบริการ %, วิธีกด, resale policy |
-| Booking Requests (คิวงาน) | `/requests`, `/requests/[id]` | OPS, SUPPORT | ✚ | ทุกคำขอ + filter สถานะ/งาน; เสนอราคาคำขอ Custom; แชตกับลูกค้า; timeline |
-| On-sale Planner | `/onsale`, `/onsale/[listingId]` | OPS | ✚ | ปฏิทินเปิดขาย, มอบหมายคำขอให้ทีมงาน + บัญชีที่ใช้กด (แนะนำอัตโนมัติ), ตรวจความพร้อม (credential, OTP) |
-| Agent Console | `/agent`, `/agent/[listingId]` | AGENT | ✚ | หน้าทำงานวันเปิดขาย: คำขอที่ได้รับ, เงื่อนไข 1–4, เปิด credential (มีเวลาจำกัด), บันทึกผล + หลักฐาน, เสนอทางเลือกให้ลูกค้า |
-| Result Review | `/requests/review` | OPS | ✚ | Supervisor ตรวจผลการกด (ราคา/หลักฐาน) ก่อนตัด escrow + คืนส่วนต่าง |
-| Booking Accounts | `/booking-accounts` | OPS (SUPER) | ✚ | บัญชีบริษัทบนแต่ละแพลตฟอร์ม (เข้ารหัส), จำนวนงานต่อบัญชี |
-| Deliveries | `/deliveries` | OPS | ✚ | งานส่งมอบบัตร: โอน / ส่งไฟล์ / จัดส่งบัตรกระดาษ (tracking) |
-| Manage Tickets | `/tickets` | OPS, SUPPORT (ดูอย่างเดียว) | | บัตรที่กดได้ทั้งหมด, สถานะส่งมอบ, ผู้ถือ |
-| Manage Camera (Catalog) | `/rental/products`, `/rental/products/[id]` | OPS, CONTENT | | รุ่น, ราคาตามช่วงวัน, มัดจำ, รูป |
-| Rental Units (Inventory) | `/rental/units` | OPS | ✚ | serial, สภาพ, สาขา, สถานะ (available/maintenance/retired) |
-| Manage Rentals | `/rental/bookings`, `/rental/bookings/[id]` | OPS | | ปฏิทินรับ-คืน, assign unit, check-out/check-in |
-| Inspection | `/rental/bookings/[id]/inspection` | OPS | ✚ | checklist + รูปตอนส่งมอบและรับคืน, ประเมินความเสียหาย |
-| Manage Resale | `/resale/listings` | OPS | | ดูทุก listing, ซ่อน, ยกเลิก |
-| Verify Resale | `/resale/review`, `/resale/review/[id]` | OPS | | queue ตรวจหลักฐาน → approve/reject (เหตุผลจาก template) |
-| Disputes | `/disputes`, `/disputes/[id]` | OPS, SUPPORT | ✚ | ข้อพิพาท กดแทน/resale/rental, หลักฐานสองฝ่าย, ตัดสิน |
-| Order Management | `/orders`, `/orders/[id]` | OPS, SUPPORT, FINANCE | | ค้น order, ดู timeline |
-| Payment Management | `/payments` | FINANCE | | สถานะ payment, raw webhook events, retry |
-| Refund | `/refunds` | FINANCE (checker), OPS/SUPPORT (maker) | | Maker–Checker |
-| Payout | `/payouts`, `/payouts/batches/[id]` | FINANCE | | อนุมัติเป็น batch, export ไฟล์โอน, upload สลิป, mark paid |
-| Reconciliation | `/finance/reconciliation` | FINANCE | ✚ | เทียบ settlement report จาก gateway กับ ledger รายวัน |
-| Wallet adjustments | `/finance/adjustments` | FINANCE | ✚ | ปรับยอดพร้อมเหตุผล (Maker–Checker) |
-| Coupon / Promotion | `/promotions`, `/coupons` | CONTENT, OPS | | เงื่อนไข: ประเภทสินค้า, ขั้นต่ำ, จำนวน, ต่อผู้ใช้, ช่วงเวลา |
-| Notification | `/notifications/templates`, `/notifications/broadcast` | CONTENT | | แก้ template, ส่ง broadcast (เฉพาะผู้ consent marketing) |
-| Content / Banner | `/content/banners`, `/content/pages`, `/content/faq` | CONTENT | | banner ตั้งเวลาแสดง, หน้า legal (มี version) |
-| Reports | `/reports` | FINANCE, OPS, SUPER | | อัตราสำเร็จการกดแทนต่องาน/ทีมงาน/เงื่อนไขที่ได้, รายได้ค่าบริการ, ต้นทุนบัตรค้าง, rental utilization, resale GMV, ค่าธรรมเนียม, export CSV |
+| Manage Users | `/users`, `/users/[id]` | ADMIN | | ค้นหา, ดู order/rental/resale, ระงับบัญชี, reset |
+| Verify User (KYC) | `/kyc`, `/kyc/[id]` | ADMIN | | queue ตรวจบัตรประชาชน + เซลฟี่ |
+| Source Platforms | `/platforms` | ADMIN | ✚ | แพลตฟอร์มขายบัตรต้นทาง: วิธีกดที่อนุญาต, วิธีส่งมอบ, โอนบัตรได้ไหม, ข้อจำกัด |
+| Manage Events (Listings) | `/events`, `/events/new`, `/events/[id]` | ADMIN | | งานที่เปิดรับฝากกด: แพลตฟอร์ม, ลิงก์, วันเปิดขาย, รอบ, โซน/ราคา, capacity, เวลาปิดรับ, ค่าบริการ %, วิธีกด, resale policy |
+| Booking Requests (คิวงาน) | `/requests`, `/requests/[id]` | ADMIN | ✚ | ทุกคำขอ + filter สถานะ/งาน; เสนอราคาคำขอ Custom; แชตกับลูกค้า; timeline |
+| On-sale Planner | `/onsale`, `/onsale/[listingId]` | ADMIN | ✚ | ปฏิทินเปิดขาย, มอบหมายคำขอให้ทีมงาน + บัญชีที่ใช้กด (แนะนำอัตโนมัติ), ตรวจความพร้อม (credential, OTP) |
+| Agent Console | `/agent`, `/agent/[listingId]` | ADMIN (เฉพาะงานที่ได้รับมอบหมาย) | ✚ | หน้าทำงานวันเปิดขาย: คำขอที่ได้รับ, เงื่อนไข 1–4, เปิด credential (มีเวลาจำกัด), บันทึกผล + หลักฐาน, เสนอทางเลือกให้ลูกค้า |
+| Result Review | `/requests/review` | ADMIN (ผู้ตรวจ ≠ ผู้กด) | ✚ | Supervisor ตรวจผลการกด (ราคา/หลักฐาน) ก่อนตัด escrow + คืนส่วนต่าง |
+| Booking Accounts | `/booking-accounts` | ADMIN | ✚ | บัญชีบริษัทบนแต่ละแพลตฟอร์ม (เข้ารหัส), จำนวนงานต่อบัญชี |
+| Deliveries | `/deliveries` | ADMIN | ✚ | งานส่งมอบบัตร: โอน / ส่งไฟล์ / จัดส่งบัตรกระดาษ (tracking) |
+| Manage Tickets | `/tickets` | ADMIN | | บัตรที่กดได้ทั้งหมด, สถานะส่งมอบ, ผู้ถือ |
+| Manage Camera (Catalog) | `/rental/products`, `/rental/products/[id]` | ADMIN | | รุ่น, ราคาตามช่วงวัน, มัดจำ, รูป |
+| Rental Units (Inventory) | `/rental/units` | ADMIN | ✚ | serial, สภาพ, สาขา, สถานะ (available/maintenance/retired) |
+| Manage Rentals | `/rental/bookings`, `/rental/bookings/[id]` | ADMIN | | ปฏิทินรับ-คืน, assign unit, check-out/check-in |
+| Inspection | `/rental/bookings/[id]/inspection` | ADMIN | ✚ | checklist + รูปตอนส่งมอบและรับคืน, ประเมินความเสียหาย |
+| Manage Resale | `/resale/listings` | ADMIN | | ดูทุก listing, ซ่อน, ยกเลิก |
+| Verify Resale | `/resale/review`, `/resale/review/[id]` | ADMIN | | queue ตรวจหลักฐาน → approve/reject (เหตุผลจาก template) |
+| Disputes | `/disputes`, `/disputes/[id]` | ADMIN | ✚ | ข้อพิพาท กดแทน/resale/rental, หลักฐานสองฝ่าย, ตัดสิน |
+| Order Management | `/orders`, `/orders/[id]` | ADMIN | | ค้น order, ดู timeline |
+| Payment Management | `/payments` | ADMIN | | สถานะ payment, raw webhook events, retry |
+| Refund | `/refunds` | ADMIN (maker ≠ checker) | | Maker–Checker |
+| Payout | `/payouts`, `/payouts/batches/[id]` | ADMIN | | อนุมัติเป็น batch, export ไฟล์โอน, upload สลิป, mark paid |
+| Reconciliation | `/finance/reconciliation` | ADMIN | ✚ | เทียบ settlement report จาก gateway กับ ledger รายวัน |
+| Wallet adjustments | `/finance/adjustments` | ADMIN | ✚ | ปรับยอดพร้อมเหตุผล (Maker–Checker) |
+| Coupon / Promotion | `/promotions`, `/coupons` | ADMIN | | เงื่อนไข: ประเภทสินค้า, ขั้นต่ำ, จำนวน, ต่อผู้ใช้, ช่วงเวลา |
+| Notification | `/notifications/templates`, `/notifications/broadcast` | ADMIN | | แก้ template, ส่ง broadcast (เฉพาะผู้ consent marketing) |
+| Content / Banner | `/content/banners`, `/content/pages`, `/content/faq` | ADMIN | | banner ตั้งเวลาแสดง, หน้า legal (มี version) |
+| Reports | `/reports` | ADMIN | | อัตราสำเร็จการกดแทนต่องาน/ทีมงาน/เงื่อนไขที่ได้, รายได้ค่าบริการ, ต้นทุนบัตรค้าง, rental utilization, resale GMV, ค่าธรรมเนียม, export CSV |
 | Admin Users & Roles | `/settings/admins` | SUPER_ADMIN | ✚ | เชิญ admin, กำหนด role |
 | System Settings | `/settings/system` | SUPER_ADMIN | ✚ | ค่าบริการกดแทน, เพดานราคา resale, เวลาต่างๆ, buffer, maintenance mode, payment provider |
-| Audit Log | `/audit-logs` | SUPER_ADMIN, FINANCE (อ่าน) | | ค้นตาม actor/entity/ช่วงเวลา, อ่านอย่างเดียว |
+| สิทธิ์การมองเห็น | `/m/role-visibility` | SUPER_ADMIN | ✚ | ทีม (CRM, ACC, เพิ่ม/ลบได้): เมนูที่ทีมเห็นทีละเมนู + สมาชิก; ตาราง "บัญชีไหนเห็นเมนูอะไร" — เมนูที่ไม่เห็นซ่อนและ API ปฏิเสธ (มีผลทันที, ลง Audit log) |
+| Audit Log | `/audit-logs` | SUPER_ADMIN, ADMIN (อ่าน) | | ค้นตาม actor/entity/ช่วงเวลา, อ่านอย่างเดียว |
 
 ---
 

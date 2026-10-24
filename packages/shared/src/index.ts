@@ -8,3 +8,4 @@ export * from './schemas/agent.js';
 export * from './rbac/index.js';
 export * from './rbac/catalog.js';
 export * from './schemas/auth.js';
+export * from './schemas/admin.js';

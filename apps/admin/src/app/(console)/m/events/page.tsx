@@ -151,8 +151,8 @@ export default async function EventsPage({
       />
       {!full ? (
         <Note>
-          ทีม Content แก้รายละเอียดงานได้ แต่ไม่รวมการปรับจำนวนรับคำขอ (capacity) และการยกเลิกงาน —
-          ให้ OPS ดำเนินการ
+          แก้รายละเอียดงานได้ แต่ไม่รวมการปรับจำนวนรับคำขอ (capacity) และการยกเลิกงาน — ให้ Super
+          Admin ดำเนินการ
         </Note>
       ) : null}
       <StatGrid

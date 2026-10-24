@@ -34,31 +34,39 @@
 
 ## 4. RBAC (Admin) — แหล่งความจริงเดียวของสิทธิ์
 
-`SUPER_ADMIN` มีทุกสิทธิ์ (ยกเว้นอนุมัติงานของตัวเองตาม Maker–Checker)
+มี 2 role (D16, 2026-10-24 — รวม `OPS` / `AGENT` / `FINANCE` / `CONTENT` / `SUPPORT` เดิมเป็น `ADMIN`)
 
-| Permission | OPS | AGENT | FINANCE | CONTENT | SUPPORT |
-| --- | :-: | :-: | :-: | :-: | :-: |
-| Dashboard | ✓ | ✓ (งานของตัวเอง) | ✓ | ✓ | ✓ |
-| Users view / suspend | ✓ / ✓ | – | ✓ / – | – | ✓ / – |
-| KYC review | ✓ | – | – | – | – |
-| Source platforms / Event listings | ✓ | – | – | ✓ (ไม่รวม capacity/cancel) | – |
-| Booking requests view / message / quote | ✓ / ✓ / ✓ | งานที่ได้รับ / ✓ / – | ✓ / – / – | – | ✓ / ✓ / – |
-| On-sale planner (assign) | ✓ | – | – | – | – |
-| Agent console (เริ่มงาน, เปิด credential, บันทึกผล, เสนอทางเลือก) | – | ✓ (เฉพาะคำขอที่ได้รับมอบหมาย) | – | – | – |
-| Result review (checker) | ✓ | – | – | – | – |
-| Booking accounts (secret) | สร้าง/แก้ (อ่าน secret ไม่ได้) | ใช้ผ่าน console เท่านั้น | – | – | – |
-| Deliveries | ✓ | ✓ | – | – | ✓ (ดู) |
-| Tickets (บัตรทั้งหมด) | ✓ | – | – | – | ✓ (ดู) |
-| Rental catalog / ops | ✓ | – | – | ✓ (catalog) | – |
-| Resale verify / Disputes | ✓ | – | – | – | ✓ (disputes) |
-| Orders view | ✓ | – | ✓ | – | ✓ |
-| Refund create (maker) | ✓ | – | ✓ | – | ✓ |
-| Refund approve (checker) | – | – | ✓ | – | – |
-| Payout / Adjustment / Reconcile | – | – | ✓ | – | – |
-| Coupons / Banners / Content / Templates | ✓ (coupons) | – | – | ✓ | – |
-| Reports | ✓ (ops) | – | ✓ | – | – |
-| Admins & Settings | – | – | – | – | – |
-| Audit log | – | – | read | – | – |
+- `SUPER_ADMIN` มีทุกสิทธิ์ (ยกเว้นอนุมัติงานของตัวเองตาม Maker–Checker) และเป็น role เดียวที่จัดการทีมงาน ตั้งค่าระบบ และ **สิทธิ์การมองเห็น**
+- `ADMIN` = สิทธิ์สูงสุดที่ 5 role เดิมมีรวมกัน (ตารางด้านล่างคือ "เพดาน") แล้วเห็นจริงเฉพาะเมนูของ **ทีม** ที่อยู่ (หน้า "สิทธิ์การมองเห็น"
+
+| Permission | ADMIN |
+| --- | :-: |
+| Dashboard | ✓ |
+| Users view / suspend | ✓ / ✓ |
+| KYC review | ✓ |
+| Source platforms / Event listings | ✓ |
+| Booking requests view / message / quote | ✓ / ✓ / ✓ |
+| On-sale planner (assign) | ✓ (มอบหมายให้ ADMIN คนใดก็ได้) |
+| Agent console (เริ่มงาน, เปิด credential, บันทึกผล, เสนอทางเลือก) | ✓ (เฉพาะคำขอที่ได้รับมอบหมาย) |
+| Result review (checker) | ✓ (ห้ามตรวจงานที่ตัวเองกด) |
+| Booking accounts (secret) | สร้าง/แก้ (อ่าน secret ไม่ได้ — ใช้ผ่าน console ตามงานที่ได้รับ) |
+| Deliveries / Tickets | ✓ |
+| Rental catalog / ops | ✓ |
+| Resale verify / Disputes | ✓ |
+| Orders view | ✓ |
+| Refund create (maker) / approve (checker) | ✓ / ✓ (ผู้สร้าง ≠ ผู้อนุมัติ) |
+| Payout / Adjustment / Reconcile | ✓ |
+| Coupons / Banners / Content / Templates | ✓ |
+| Reports | ✓ |
+| Admins & Settings / สิทธิ์การมองเห็น | – |
+| Audit log | read |
+
+**สิทธิ์การมองเห็นแบบทีม** (ตาราง `admin_teams` / `admin_team_modules` / `admin_team_members`, ผู้ใช้ขอ 2026-10-24):
+- `SUPER_ADMIN` สร้าง/แก้ชื่อ/ลบทีมได้ (เริ่มต้น **CRM** = งานดูแลลูกค้า, **ACC** = บัญชี/การเงิน) และกำหนดต่อทีม: เมนูที่เห็น (ทีละเมนู เฉพาะเมนูที่ `ADMIN` มีสิทธิ์ตามตารางบน) + สมาชิก (บัญชี `ADMIN`)
+- บัญชี `ADMIN` เห็นเมนูของ **ทุกทีมที่อยู่รวมกัน**; **ไม่อยู่ทีมใด = ไม่เห็นเมนูหลังบ้านเลย**; `SUPER_ADMIN` ไม่อยู่ในทีม เห็นทุกเมนูเสมอ
+- เมนูที่ไม่เห็น **ปิดจริง**: ซ่อนจากเมนู (แถบหลังบ้าน + เมนูทีมงานบนหน้าเว็บ) และ API ตอบ 403 — `AdminAuthGuard` อ่านทีมจาก DB ทุก request (มีผลทันที) ผ่าน `@RequireModule(key)` ที่ทุก endpoint ของเมนู
+- ทุกการแก้บันทึก Audit log (`rbac.team.create` / `rbac.team.update` / `rbac.team.delete`, before/after) ใน transaction เดียวกัน
+- การเปิด/ปิดเป็นระดับเมนู: เช่น เมนู "คืนเงิน" ให้ทั้งสร้างคำขอและอนุมัติ — แยก "สร้างได้แต่อนุมัติไม่ได้" ต่อทีมยังทำไม่ได้ (Maker–Checker ระดับคนยังบังคับอยู่)
 
 Maker–Checker: บังคับที่ service layer (`approverId !== makerId`) ไม่ใช่แค่ UI; SUPER_ADMIN ก็ห้ามอนุมัติของตัวเอง
 

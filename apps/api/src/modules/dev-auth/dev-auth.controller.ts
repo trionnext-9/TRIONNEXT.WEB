@@ -43,15 +43,23 @@ export class DevAuthController {
     };
   }
 
-  /** ทีมงาน seed ทุก role สำหรับหน้า Demo Mode ของหลังบ้าน (ไม่คืน passwordHash / TOTP) */
+  /** ทีมงาน seed ทุก role + ทีมที่อยู่ สำหรับหน้า Demo Mode ของหลังบ้าน (ไม่คืน passwordHash / TOTP) */
   @Get('admins')
   async admins() {
     const admins = await this.prisma.db.adminUser.findMany({
       where: { isActive: true, email: { endsWith: '@trionnext.local' } },
-      select: { id: true, email: true, name: true, roles: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        roles: true,
+        teams: { select: { team: { select: { name: true } } }, orderBy: { team: { name: 'asc' } } },
+      },
       orderBy: { createdAt: 'asc' },
     });
-    return { data: admins };
+    return {
+      data: admins.map(({ teams, ...a }) => ({ ...a, teams: teams.map((t) => t.team.name) })),
+    };
   }
 
   @Post('admin-login')

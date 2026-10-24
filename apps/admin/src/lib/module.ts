@@ -9,6 +9,8 @@ export interface ModuleContext {
   level: 'full' | 'limited' | 'none';
   notes: string[];
   roles: AdminRoleName[];
+  /** ทีมของคนนี้ไม่ได้เปิดเมนูนี้ (ไม่ใช่ไม่มีสิทธิ์ตามตาราง RBAC) */
+  hidden: boolean;
 }
 
 /**
@@ -19,6 +21,7 @@ export async function moduleContext(key: string): Promise<ModuleContext> {
   const module = MODULES.find((m) => m.key === key);
   if (!module) throw new Error(`unknown admin module: ${key}`);
   const admin = await requireAdmin();
-  const { level, notes } = moduleAccess(admin.roles, module);
-  return { admin, module, level, notes, roles: admin.roles };
+  const { level, notes } = moduleAccess(admin.roles, module, admin.hiddenModules);
+  const hidden = admin.hiddenModules.includes(module.key);
+  return { admin, module, level, notes, roles: admin.roles, hidden };
 }

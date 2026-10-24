@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import { hiddenModulesFor, MODULES, moduleAccess, teamModules } from './catalog.js';
+
 import { ADMIN_ROLES, PERMISSIONS, accessOf, can, roleAccess } from './index.js';
 
 describe('rbac (docs/06 §4)', () => {
+  it('มี 2 role: SUPER_ADMIN และ ADMIN', () => {
+    expect(ADMIN_ROLES).toEqual(['SUPER_ADMIN', 'ADMIN']);
+  });
+
   it('SUPER_ADMIN มีทุกสิทธิ์', () => {
     for (const p of PERMISSIONS) expect(roleAccess('SUPER_ADMIN', p)).toEqual({ level: 'full' });
   });
@@ -11,52 +17,56 @@ describe('rbac (docs/06 §4)', () => {
     for (const r of ADMIN_ROLES) expect(can([r], 'adminsSettings')).toBe(r === 'SUPER_ADMIN');
   });
 
-  it('AGENT เห็นเฉพาะงานที่ได้รับมอบหมาย และไม่เห็นการเงิน/KYC', () => {
-    expect(accessOf(['AGENT'], 'agentConsole')).toEqual({
+  it('ADMIN ได้ทุกสิทธิ์ที่ OPS/Agent/Finance/Content/Support เดิมมีรวมกัน', () => {
+    for (const p of PERMISSIONS.filter((x) => x !== 'adminsSettings'))
+      expect(can(['ADMIN'], p)).toBe(true);
+    expect(accessOf(['ADMIN'], 'requests')).toEqual({ level: 'full' });
+    expect(accessOf(['ADMIN'], 'refundApprove')).toEqual({ level: 'full' });
+  });
+
+  it('ขอบเขตแบบจำกัดที่เหลือของ ADMIN', () => {
+    expect(accessOf(['ADMIN'], 'agentConsole')).toEqual({
       level: 'limited',
       scope: 'ASSIGNED_ONLY',
     });
-    expect(accessOf(['AGENT'], 'requests')).toEqual({ level: 'limited', scope: 'ASSIGNED_ONLY' });
-    for (const p of [
-      'kyc',
-      'orders',
-      'refundCreate',
-      'refundApprove',
-      'finance',
-      'auditLog',
-    ] as const) {
-      expect(can(['AGENT'], p)).toBe(false);
-    }
-  });
-
-  it('Maker–Checker: SUPPORT สร้างคำขอคืนเงินได้ แต่อนุมัติไม่ได้ — FINANCE อนุมัติได้', () => {
-    expect(can(['SUPPORT'], 'refundCreate')).toBe(true);
-    expect(can(['SUPPORT'], 'refundApprove')).toBe(false);
-    expect(can(['FINANCE'], 'refundApprove')).toBe(true);
-    expect(can(['OPS'], 'refundApprove')).toBe(false);
-  });
-
-  it('ตรวจผลการกดบัตร (checker) เป็นของ OPS ไม่ใช่ AGENT', () => {
-    expect(can(['OPS'], 'resultReview')).toBe(true);
-    expect(can(['AGENT'], 'resultReview')).toBe(false);
-  });
-
-  it('หลาย role เลือกระดับสูงสุด', () => {
-    expect(accessOf(['SUPPORT', 'OPS'], 'users')).toEqual({ level: 'full' });
-    expect(accessOf(['CONTENT', 'SUPPORT'], 'rentals')).toEqual({
+    expect(accessOf(['ADMIN'], 'bookingAccounts')).toEqual({
       level: 'limited',
-      scope: 'CATALOG_ONLY',
+      scope: 'NO_SECRET_READ',
     });
+    expect(accessOf(['ADMIN'], 'auditLog')).toEqual({ level: 'limited', scope: 'READ_ONLY' });
+  });
+
+  it('หลาย role เลือกระดับสูงสุด; ไม่มี role = ไม่มีสิทธิ์', () => {
+    expect(accessOf(['ADMIN', 'SUPER_ADMIN'], 'auditLog')).toEqual({ level: 'full' });
     expect(accessOf([], 'dashboard')).toEqual({ level: 'none' });
   });
+});
 
-  it('บัตรทั้งหมด (Tickets): OPS แก้ได้, SUPPORT ดูอย่างเดียว, role อื่นไม่เห็น', () => {
-    expect(ADMIN_ROLES.filter((r) => can([r], 'tickets'))).toEqual([
-      'SUPER_ADMIN',
-      'OPS',
-      'SUPPORT',
-    ]);
-    expect(accessOf(['OPS'], 'tickets')).toEqual({ level: 'full' });
-    expect(accessOf(['SUPPORT'], 'tickets')).toEqual({ level: 'limited', scope: 'VIEW_ONLY' });
+describe('สิทธิ์การมองเห็นแบบทีม (ADMIN เห็นเฉพาะเมนูที่ทีมเปิดให้)', () => {
+  const payouts = MODULES.find((m) => m.key === 'payouts')!;
+  const all = teamModules().map((m) => m.key);
+
+  it('เมนูที่ทีมเปิดได้ = เมนูที่ ADMIN มีสิทธิ์ (ไม่รวมทีมงาน/ตั้งค่า/สิทธิ์การมองเห็น)', () => {
+    expect(all).toContain('payouts');
+    expect(all).not.toContain('admins');
+    expect(all).not.toContain('settings');
+    expect(all).not.toContain('role-visibility');
+  });
+
+  it('ไม่มีทีม = ไม่เห็นเมนูหลังบ้านเลย; SUPER_ADMIN ไม่มีเมนูถูกซ่อน', () => {
+    expect(hiddenModulesFor(['ADMIN'], [])).toEqual(all);
+    expect(hiddenModulesFor(['SUPER_ADMIN'], [])).toEqual([]);
+    expect(hiddenModulesFor(['ADMIN', 'SUPER_ADMIN'], [])).toEqual([]);
+  });
+
+  it('อยู่หลายทีม = เห็นรวมกัน; เมนูที่ทีมไม่ได้เปิด → ไม่มีสิทธิ์', () => {
+    const hidden = hiddenModulesFor(['ADMIN'], ['orders', 'users', 'orders']);
+    expect(hidden).not.toContain('orders');
+    expect(hidden).not.toContain('users');
+    expect(hidden).toContain('payouts');
+    expect(moduleAccess(['ADMIN'], payouts, hidden).level).toBe('none');
+    expect(moduleAccess(['ADMIN'], payouts, hiddenModulesFor(['ADMIN'], ['payouts'])).level).toBe(
+      'full',
+    );
   });
 });

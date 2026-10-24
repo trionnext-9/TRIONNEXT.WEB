@@ -12,6 +12,10 @@ export interface Admin {
   name: string;
   email: string;
   roles: AdminRoleName[];
+  /** ทีมที่อยู่ (หน้า "สิทธิ์การมองเห็น") — ADMIN เห็นเมนูตามทีม */
+  teams: { id: string; name: string }[];
+  /** เมนูที่ทีมของคนนี้ไม่ได้เปิดให้ — API ปฏิเสธเมนูเหล่านี้อยู่แล้ว */
+  hiddenModules: string[];
 }
 
 export async function getAdminToken() {

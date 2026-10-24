@@ -66,12 +66,23 @@ async function seedAdmins() {
   const passwordHash = await hash('Admin#1234');
   const admins = [
     { id: 'adm_super', email: 'super@trionnext.local', name: 'Super Admin', roles: ['SUPER_ADMIN'] },
-    { id: 'adm_ops', email: 'ops@trionnext.local', name: 'ปวีณา (OPS)', roles: ['OPS'] },
-    { id: 'adm_agent', email: 'agent@trionnext.local', name: 'ธนกร (Agent)', roles: ['AGENT'] },
-    { id: 'adm_finance', email: 'finance@trionnext.local', name: 'ศิริพร (Finance)', roles: ['FINANCE'] },
-    { id: 'adm_content', email: 'content@trionnext.local', name: 'ณัฐ (Content)', roles: ['CONTENT'] },
-    { id: 'adm_support', email: 'support@trionnext.local', name: 'กมล (Support)', roles: ['SUPPORT'] },
+    { id: 'adm_admin', email: 'admin@trionnext.local', name: 'แอดมิน', roles: ['ADMIN'] },
+    { id: 'adm_crm', email: 'crm@trionnext.local', name: 'ทีม CRM', roles: ['ADMIN'] },
+    { id: 'adm_acc', email: 'acc@trionnext.local', name: 'ทีม ACC', roles: ['ADMIN'] },
   ] as const;
+  // ทีมเริ่มต้น CRM / ACC สร้างใน migration 20261024150000_admin_teams — seed แค่ใส่สมาชิกตัวอย่าง
+  // แอดมินอยู่ทั้งสองทีม (เห็นรวมกัน), crm@ / acc@ อยู่ทีมเดียว
+  const teamMembers = [
+    ['team_crm', 'adm_admin'],
+    ['team_acc', 'adm_admin'],
+    ['team_crm', 'adm_crm'],
+    ['team_acc', 'adm_acc'],
+  ] as const;
+  // บัญชีทดลองเดิมแยกตาม role (ก่อนรวมเป็น ADMIN 2026-10-24) — DB ที่เคย seed ไว้: ปิดบัญชี ไม่ลบ เพราะอาจมีประวัติอ้างอิง
+  await prisma.adminUser.updateMany({
+    where: { id: { in: ['adm_ops', 'adm_agent', 'adm_finance', 'adm_content', 'adm_support'] } },
+    data: { isActive: false },
+  });
   const printed: { email: string; totp: string }[] = [];
   for (const a of admins) {
     const existing = await prisma.adminUser.findUnique({ where: { id: a.id } });
@@ -86,6 +97,13 @@ async function seedAdmins() {
       isActive: true,
     });
     printed.push({ email: a.email, totp });
+  }
+  for (const [teamId, adminId] of teamMembers) {
+    await prisma.adminTeamMember.upsert({
+      where: { teamId_adminId: { teamId, adminId } },
+      create: { teamId, adminId },
+      update: {},
+    });
   }
   console.log('\nAdmin accounts (password: Admin#1234)');
   console.table(printed);
@@ -131,7 +149,7 @@ async function seedUsers() {
     idCardImageKey: 'seed/kyc/mintra-id.jpg',
     selfieImageKey: 'seed/kyc/mintra-selfie.jpg',
     status: 'APPROVED',
-    reviewedById: 'adm_ops',
+    reviewedById: 'adm_admin',
     reviewedAt: at(-29 * DAY),
   });
   await up(prisma.address, 'addr_mintra', {
@@ -517,7 +535,7 @@ async function seedRequests() {
       refundTo: 'WALLET',
       attendeeNames: [],
       queuePosition: r.queuePosition,
-      assignedAgentId: r.status === 'CONFIRMED' ? null : 'adm_agent',
+      assignedAgentId: r.status === 'CONFIRMED' ? null : 'adm_admin',
       bookingAccountId: r.bookingMethod === 'COMPANY_ACCOUNT' && r.status !== 'CONFIRMED' ? 'bka_hub_1' : null,
       decisionDeadline: r.status === 'NEEDS_CUSTOMER_DECISION' ? at(12 * 60_000) : null,
       securedAt: ['SECURED', 'DELIVERED'].includes(String(r.status)) ? at(-2 * DAY + HOUR) : null,
@@ -576,10 +594,10 @@ async function seedAttempt(r: RequestSeed, showtime: number, listing: ListingSee
   if (r.status === 'FAILED') {
     await up(prisma.bookingAttempt, id, {
       requestId: r.id,
-      agentId: 'adm_agent',
+      agentId: 'adm_admin',
       outcome: 'FAILED',
       reviewStatus: 'APPROVED',
-      reviewedById: 'adm_ops',
+      reviewedById: 'adm_super', // Maker–Checker: คนตรวจ ≠ ทีมงานที่กด (adm_admin)
       reviewNote: 'บัตรโซน Front Stage หมดภายใน 2 นาที ไม่มีทางเลือกที่ตรงจำนวน 4 ใบติดกัน',
       createdAt: new Date(onSale.getTime() + 6 * 60_000),
       reviewedAt: new Date(onSale.getTime() + 20 * 60_000),
@@ -589,7 +607,7 @@ async function seedAttempt(r: RequestSeed, showtime: number, listing: ListingSee
   if (r.status === 'NEEDS_CUSTOMER_DECISION') {
     await up(prisma.bookingAttempt, id, {
       requestId: r.id,
-      agentId: 'adm_agent',
+      agentId: 'adm_admin',
       outcome: 'ALTERNATIVE_OFFERED',
       alternativeDetail: {
         showtimeLabel: 'รอบ 1',
@@ -607,7 +625,7 @@ async function seedAttempt(r: RequestSeed, showtime: number, listing: ListingSee
   const zone = zoneOf(r.listingId, r.prefs[0]!.zone ?? 1);
   await up(prisma.bookingAttempt, id, {
     requestId: r.id,
-    agentId: 'adm_agent',
+    agentId: 'adm_admin',
     outcome: 'SECURED_RANK',
     matchedRank: 1,
     showtimeLabel: `รอบ ${showtime}`,
@@ -619,7 +637,7 @@ async function seedAttempt(r: RequestSeed, showtime: number, listing: ListingSee
     platformOrderRef: `TH${r.seq}88213`,
     evidenceKeys: [`seed/evidence/${r.id}-receipt.png`],
     reviewStatus: 'APPROVED',
-    reviewedById: 'adm_ops',
+    reviewedById: 'adm_super', // Maker–Checker: คนตรวจ ≠ ทีมงานที่กด (adm_admin)
     createdAt: new Date(onSale.getTime() + 4 * 60_000),
     reviewedAt: new Date(onSale.getTime() + 25 * 60_000),
   });
@@ -646,7 +664,7 @@ async function seedMessages() {
   await up(prisma.requestMessage, 'msg_decision_1', {
     requestId: 'req_decision',
     senderType: 'ADMIN',
-    senderId: 'adm_agent',
+    senderId: 'adm_admin',
     body: 'Front Stage ทั้ง 2 รอบหมดแล้วครับ ตอนนี้มี Seat Gold แถว K ติดกัน 2 ที่ ถ้าสนใจกดยอมรับในหน้าตอบทางเลือกได้เลย ระบบจะคืนส่วนต่างให้อัตโนมัติ',
     createdAt: at(-3 * 60_000),
   });
@@ -752,7 +770,7 @@ async function seedResale() {
       purchasedFrom: r.source === 'EXTERNAL' ? 'TicketHub' : null,
       status: r.status,
       rejectReason: r.status === 'REJECTED' ? 'หลักฐานการซื้อไม่ชัด กรุณาแนบภาพหน้าคำสั่งซื้อที่เห็นเลขออเดอร์' : null,
-      reviewedById: r.status === 'LISTED' && r.source === 'EXTERNAL' ? 'adm_ops' : null,
+      reviewedById: r.status === 'LISTED' && r.source === 'EXTERNAL' ? 'adm_admin' : null,
       reviewedAt: r.status === 'LISTED' && r.source === 'EXTERNAL' ? at(-DAY) : null,
     });
     if (r.source === 'EXTERNAL') {

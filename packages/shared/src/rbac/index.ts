@@ -1,16 +1,12 @@
 /**
  * RBAC หลังบ้าน — แหล่งความจริงเดียวของสิทธิ์ ถอดจากตาราง docs/06-security-nfr.md §4
  * ใช้ร่วมกันทั้ง API (guard) และ admin (ซ่อน/แสดงเมนู) — UI ซ่อนเมนูอย่างเดียวไม่พอ ต้องเช็คที่ server ทุก endpoint
+ * 2 role (ผู้ใช้ขอ 2026-10-24 รวม OPS/Agent/Finance/Content/Support เป็น ADMIN): ตารางนี้คือเพดานสิทธิ์ของ ADMIN
+ * แล้ว ADMIN แต่ละคนเห็นเฉพาะเมนูที่ "ทีม" ของตัวเองเปิดให้ (หน้า "สิทธิ์การมองเห็น" ของ SUPER_ADMIN,
+ * ตาราง admin_teams / admin_team_modules / admin_team_members — ตรวจที่ server เช่นกัน)
  */
 
-export const ADMIN_ROLES = [
-  'SUPER_ADMIN',
-  'OPS',
-  'AGENT',
-  'FINANCE',
-  'CONTENT',
-  'SUPPORT',
-] as const;
+export const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'] as const;
 export type AdminRoleName = (typeof ADMIN_ROLES)[number];
 
 /** ขอบเขตเมื่อได้สิทธิ์แบบจำกัด (ข้อความแสดงผลอยู่ฝั่ง UI) */
@@ -62,34 +58,34 @@ const lim = (scope: AccessScope): Access => ({ level: 'limited', scope });
 
 type StaffRole = Exclude<AdminRoleName, 'SUPER_ADMIN'>;
 
-/** ตารางสิทธิ์ (ช่องที่ไม่ระบุ = ไม่มีสิทธิ์) — SUPER_ADMIN ได้ทุกอย่าง จึงไม่อยู่ในตาราง */
+/**
+ * ตารางสิทธิ์ (ช่องที่ไม่ระบุ = ไม่มีสิทธิ์) — SUPER_ADMIN ได้ทุกอย่าง จึงไม่อยู่ในตาราง
+ * ADMIN = สิทธิ์สูงสุดที่ OPS/Agent/Finance/Content/Support เดิมมีรวมกัน (ผู้ใช้เลือก 2026-10-24) ยกเว้นทีมงาน & ตั้งค่า
+ * ขอบเขตแบบจำกัดที่เหลือ: Agent Console เฉพาะงานที่ได้รับมอบหมาย, บัญชีที่ใช้กดอ่านรหัสไม่ได้, Audit log อ่านอย่างเดียว
+ * Maker–Checker ยังบังคับระดับคน (ผู้ทำ ≠ ผู้อนุมัติ) ที่ service layer ไม่ได้อาศัย role
+ */
 const MATRIX: Record<Permission, Partial<Record<StaffRole, Access>>> = {
-  dashboard: { OPS: full, AGENT: lim('OWN_WORK'), FINANCE: full, CONTENT: full, SUPPORT: full },
-  users: { OPS: full, FINANCE: lim('NO_SUSPEND'), SUPPORT: lim('NO_SUSPEND') },
-  kyc: { OPS: full },
-  listings: { OPS: full, CONTENT: lim('NO_CAPACITY_CANCEL') },
-  requests: {
-    OPS: full,
-    AGENT: lim('ASSIGNED_ONLY'),
-    FINANCE: lim('VIEW_ONLY'),
-    SUPPORT: lim('VIEW_MESSAGE'),
-  },
-  planner: { OPS: full },
-  agentConsole: { AGENT: lim('ASSIGNED_ONLY') },
-  resultReview: { OPS: full },
-  bookingAccounts: { OPS: lim('NO_SECRET_READ'), AGENT: lim('VIA_CONSOLE') },
-  deliveries: { OPS: full, AGENT: full, SUPPORT: lim('VIEW_ONLY') },
-  tickets: { OPS: full, SUPPORT: lim('VIEW_ONLY') },
-  rentals: { OPS: full, CONTENT: lim('CATALOG_ONLY') },
-  resale: { OPS: full, SUPPORT: lim('DISPUTES_ONLY') },
-  orders: { OPS: full, FINANCE: full, SUPPORT: full },
-  refundCreate: { OPS: full, FINANCE: full, SUPPORT: full },
-  refundApprove: { FINANCE: full },
-  finance: { FINANCE: full },
-  content: { OPS: lim('COUPONS_ONLY'), CONTENT: full },
-  reports: { OPS: lim('OPS_REPORTS'), FINANCE: full },
+  dashboard: { ADMIN: full },
+  users: { ADMIN: full },
+  kyc: { ADMIN: full },
+  listings: { ADMIN: full },
+  requests: { ADMIN: full },
+  planner: { ADMIN: full },
+  agentConsole: { ADMIN: lim('ASSIGNED_ONLY') },
+  resultReview: { ADMIN: full },
+  bookingAccounts: { ADMIN: lim('NO_SECRET_READ') },
+  deliveries: { ADMIN: full },
+  tickets: { ADMIN: full },
+  rentals: { ADMIN: full },
+  resale: { ADMIN: full },
+  orders: { ADMIN: full },
+  refundCreate: { ADMIN: full },
+  refundApprove: { ADMIN: full },
+  finance: { ADMIN: full },
+  content: { ADMIN: full },
+  reports: { ADMIN: full },
   adminsSettings: {},
-  auditLog: { FINANCE: lim('READ_ONLY') },
+  auditLog: { ADMIN: lim('READ_ONLY') },
 };
 
 const RANK = { none: 0, limited: 1, full: 2 } as const;

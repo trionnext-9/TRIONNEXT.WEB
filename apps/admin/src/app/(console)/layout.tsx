@@ -10,7 +10,9 @@ import { SidebarToggle } from './sidebar-toggle';
 export default async function ConsoleLayout({ children }: { children: ReactNode }) {
   const admin = await requireAdmin();
   // เมนูแสดงเฉพาะที่ role มีสิทธิ์ — การซ่อนเมนูเป็นแค่ UX, หน้า/endpoint ตรวจสิทธิ์ซ้ำที่ server
-  const visible = MODULES.filter((m) => moduleAccess(admin.roles, m).level !== 'none');
+  const visible = MODULES.filter(
+    (m) => moduleAccess(admin.roles, m, admin.hiddenModules).level !== 'none',
+  );
   const groups = groupsOf(visible);
 
   return (
@@ -23,6 +25,14 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
             {ROLE_INFO[r].label}
           </span>
         ))}
+        {admin.teams.length ? (
+          <span className="text-white/70">
+            ทีม{' '}
+            <span className="font-semibold text-white">
+              {admin.teams.map((t) => t.name).join(', ')}
+            </span>
+          </span>
+        ) : null}
         <a
           href={`${process.env.WEB_URL ?? 'http://localhost:3000'}/login`}
           className="font-semibold underline underline-offset-2 hover:no-underline"
@@ -57,7 +67,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
                   <SideLink
                     key={m.key}
                     href={`/m/${m.key}`}
-                    limited={moduleAccess(admin.roles, m).level === 'limited'}
+                    limited={moduleAccess(admin.roles, m, admin.hiddenModules).level === 'limited'}
                   >
                     {m.label}
                   </SideLink>

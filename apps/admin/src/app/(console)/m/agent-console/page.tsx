@@ -116,7 +116,7 @@ function RequestCard({ r, showAgent }: { r: ConsoleRequest; showAgent: boolean }
             <span>
               บัญชีที่ใช้กด:{' '}
               <span className="font-semibold">
-                {r.bookingAccount ?? 'ยังไม่ผูกบัญชี (แจ้ง OPS)'}
+                {r.bookingAccount ?? 'ยังไม่ผูกบัญชี (แจ้งผู้มอบหมายงาน)'}
               </span>
             </span>
           ) : null}
@@ -208,7 +208,7 @@ export default async function AgentConsolePage({
           text={
             res.view === 'all'
               ? 'ยังไม่มีงานที่ได้รับมอบหมาย'
-              : 'ไม่มีงานค้าง — เมื่อ OPS มอบหมายคำขอให้คุณใน On-sale Planner งานจะแสดงที่นี่ แยกตามรอบเปิดขาย'
+              : 'ไม่มีงานค้าง — เมื่อมีคนมอบหมายคำขอให้คุณใน On-sale Planner งานจะแสดงที่นี่ แยกตามรอบเปิดขาย'
           }
         />
       ) : (
@@ -243,8 +243,8 @@ export default async function AgentConsolePage({
         ))
       )}
       <p className="text-xs text-muted">
-        <Pill>หมายเหตุ</Pill> ผลที่บันทึกต้องให้ Supervisor (OPS) ตรวจก่อนตัดเงินจาก escrow — ผู้ทำ
-        ≠ ผู้ตรวจ
+        <Pill>หมายเหตุ</Pill> ผลที่บันทึกต้องให้ทีมงานอีกคนตรวจก่อนตัดเงินจาก escrow — ผู้ทำ ≠
+        ผู้ตรวจ
       </p>
     </div>
   );

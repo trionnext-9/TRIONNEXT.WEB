@@ -13,6 +13,7 @@ import {
   type AdminRoleName,
   can,
   ErrorCode,
+  hiddenModulesFor,
   isAdminRole,
   type Permission,
 } from '@trionnext/shared';
@@ -32,6 +33,10 @@ export interface AuthAdmin {
   name: string;
   email: string;
   roles: AdminRoleName[];
+  /** ทีมที่อยู่ (admin_team_members) — ADMIN เห็นเมนูตามทีม */
+  teams: { id: string; name: string }[];
+  /** เมนูที่ทีมของคนนี้ไม่ได้เปิดให้ — UI ใช้ซ่อนเมนู, guard ใช้ปฏิเสธ @RequireModule */
+  hiddenModules: string[];
 }
 
 type AuthedRequest = Request & { user?: AuthUser; admin?: AuthAdmin };
@@ -100,10 +105,17 @@ export async function signAdminToken(adminId: string): Promise<string> {
 }
 
 const PERMISSION_KEY = 'tn:permission';
+const MODULE_KEY = 'tn:module';
 
 /** กำหนดสิทธิ์ที่ endpoint ต้องการ (ตาราง RBAC ใน @trionnext/shared) — ใช้คู่กับ AdminAuthGuard */
 export const RequirePermission = (permission: Permission) =>
   SetMetadata(PERMISSION_KEY, permission);
+
+/**
+ * endpoint นี้เป็นข้อมูลของเมนูหลังบ้าน key นี้ (MODULES ใน @trionnext/shared) — ถ้าทีมของผู้ใช้ไม่ได้เปิดเมนูนี้
+ * (หน้า "สิทธิ์การมองเห็น") guard ปฏิเสธ 403 แม้มี permission ตามตาราง RBAC
+ */
+export const RequireModule = (moduleKey: string) => SetMetadata(MODULE_KEY, moduleKey);
 
 @Injectable()
 export class AdminAuthGuard implements CanActivate {
@@ -127,7 +139,18 @@ export class AdminAuthGuard implements CanActivate {
     }
     const admin = await this.prisma.db.adminUser.findFirst({
       where: { id: adminId, isActive: true },
-      select: { id: true, name: true, email: true, roles: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        roles: true,
+        teams: {
+          orderBy: { team: { name: 'asc' } },
+          select: {
+            team: { select: { id: true, name: true, modules: { select: { moduleKey: true } } } },
+          },
+        },
+      },
     });
     if (!admin) throw new ApiException(ErrorCode.UNAUTHENTICATED);
     const roles = admin.roles.filter(isAdminRole);
@@ -136,7 +159,25 @@ export class AdminAuthGuard implements CanActivate {
       ctx.getClass(),
     ]);
     if (needed && !can(roles, needed)) throw new ApiException(ErrorCode.FORBIDDEN);
-    req.admin = { ...admin, roles };
+    // ทีม/เมนูของทีมอ่านจาก DB ทุก request เหมือน role — Super Admin แก้แล้วมีผลทันที
+    const teams = admin.teams.map((t) => t.team);
+    const hiddenModules = hiddenModulesFor(
+      roles,
+      teams.flatMap((t) => t.modules.map((m) => m.moduleKey)),
+    );
+    const module = this.reflector.getAllAndOverride<string | undefined>(MODULE_KEY, [
+      ctx.getHandler(),
+      ctx.getClass(),
+    ]);
+    if (module && hiddenModules.includes(module)) throw new ApiException(ErrorCode.FORBIDDEN);
+    req.admin = {
+      id: admin.id,
+      name: admin.name,
+      email: admin.email,
+      roles,
+      teams: teams.map(({ id, name }) => ({ id, name })),
+      hiddenModules,
+    };
     return true;
   }
 }

@@ -226,13 +226,45 @@ model Consent {
 
 // ───────────────────────────── Admin ─────────────────────────────
 
+// 2 role (D16 2026-10-24 รวม OPS/AGENT/FINANCE/CONTENT/SUPPORT เป็น ADMIN)
 enum AdminRole {
-  AGENT
   SUPER_ADMIN
-  OPS
-  FINANCE
-  CONTENT
-  SUPPORT
+  ADMIN
+}
+
+// ทีมหลังบ้าน (เริ่มต้น CRM, ACC) — ADMIN เห็นเฉพาะเมนูของทีมที่อยู่ (หลายทีม = รวม, ไม่มีทีม = ไม่เห็นเมนู)
+model AdminTeam {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  modules AdminTeamModule[]
+  members AdminTeamMember[]
+
+  @@map("admin_teams")
+}
+
+model AdminTeamModule {
+  teamId    String    @map("team_id")
+  moduleKey String    @map("module_key") // key ของ MODULES ใน @trionnext/shared
+  team      AdminTeam @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, moduleKey])
+  @@map("admin_team_modules")
+}
+
+model AdminTeamMember {
+  teamId    String    @map("team_id")
+  adminId   String    @map("admin_id")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  team      AdminTeam @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, adminId])
+  @@index([adminId])
+  @@map("admin_team_members")
 }
 
 model AdminUser {
@@ -250,6 +282,7 @@ model AdminUser {
   kycReviews    KycSubmission[]
   assignedRequests BookingRequest[] @relation("AssignedAgent")
   auditLogs     AuditLog[]
+  teams         AdminTeamMember[]
 
   @@map("admin_users")
 }

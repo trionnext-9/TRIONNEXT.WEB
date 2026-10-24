@@ -7,6 +7,7 @@ import {
   AdminAuthGuard,
   type AuthAdmin,
   CurrentAdmin,
+  RequireModule,
   RequirePermission,
   requireAccess,
 } from '../../common/auth';
@@ -333,8 +334,9 @@ export class BackofficeSystemController {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  // ───────── คูปอง & โปรโมชั่น (OPS = COUPONS_ONLY เข้าได้) ─────────
+  // ───────── คูปอง & โปรโมชั่น ─────────
   @Get('coupons')
+  @RequireModule('coupons')
   @RequirePermission('content')
   async coupons(@Query('status') status?: string) {
     const now = this.clock.now();
@@ -404,8 +406,9 @@ export class BackofficeSystemController {
     };
   }
 
-  // ───────── แจ้งเตือน & Broadcast (OPS COUPONS_ONLY ห้าม) ─────────
+  // ───────── แจ้งเตือน & Broadcast (สิทธิ์จำกัด COUPONS_ONLY ห้าม) ─────────
   @Get('notifications')
+  @RequireModule('notifications')
   @RequirePermission('content')
   async notifications(@CurrentAdmin() admin: AuthAdmin) {
     requireAccess(admin, 'content', { deny: ['COUPONS_ONLY'] });
@@ -466,8 +469,9 @@ export class BackofficeSystemController {
     };
   }
 
-  // ───────── Banner, หน้าเนื้อหา (legal), FAQ (OPS COUPONS_ONLY ห้าม) ─────────
+  // ───────── Banner, หน้าเนื้อหา (legal), FAQ (สิทธิ์จำกัด COUPONS_ONLY ห้าม) ─────────
   @Get('content')
+  @RequireModule('content')
   @RequirePermission('content')
   async content(@CurrentAdmin() admin: AuthAdmin) {
     requireAccess(admin, 'content', { deny: ['COUPONS_ONLY'] });
@@ -558,6 +562,7 @@ export class BackofficeSystemController {
 
   // ───────── ทีมงาน & Role (SUPER_ADMIN เท่านั้น) ─────────
   @Get('admins')
+  @RequireModule('admins')
   @RequirePermission('adminsSettings')
   async admins() {
     // select เฉพาะ field ที่แสดงได้ — ไม่อ่าน passwordHash / totpSecretEnc ออกมาเลย (TOTP ตั้งแล้วหรือยังใช้ query แยกที่คืนแค่ id)
@@ -611,6 +616,7 @@ export class BackofficeSystemController {
 
   // ───────── ตั้งค่าระบบ (SUPER_ADMIN เท่านั้น) — /admin/settings เดิมเป็น endpoint ตัวอย่างของ AdminController ─────────
   @Get('system-settings')
+  @RequireModule('settings')
   @RequirePermission('adminsSettings')
   async systemSettings() {
     const rows = await this.prisma.db.systemSetting.findMany({
@@ -670,8 +676,9 @@ export class BackofficeSystemController {
     };
   }
 
-  // ───────── Audit log (FINANCE อ่านอย่างเดียว) ─────────
+  // ───────── Audit log (ADMIN อ่านอย่างเดียว) ─────────
   @Get('audit-logs')
+  @RequireModule('audit-log')
   @RequirePermission('auditLog')
   async auditLogs(
     @Query('actorType') actorType?: string,
@@ -738,6 +745,7 @@ export class BackofficeSystemController {
   }
 
   @Get('audit-logs/:id')
+  @RequireModule('audit-log')
   @RequirePermission('auditLog')
   async auditLog(@Param('id') id: string) {
     const r = await this.prisma.db.auditLog.findUnique({

@@ -15,11 +15,7 @@ export {
 const ROLE_TONE: Record<AdminRoleName, string> = {
   // ชุดสีระบบเท่านั้น: Navy / Blue / Red / White + สีอ่อนของ Blue/Red — แยก role ด้วยสีเต็ม/สีอ่อน/ขอบ
   SUPER_ADMIN: 'bg-navy text-white ring-1 ring-white/40',
-  OPS: 'bg-primary text-white',
-  AGENT: 'bg-marquee text-navy',
-  FINANCE: 'bg-primary-soft text-navy',
-  CONTENT: 'bg-marquee-soft text-navy',
-  SUPPORT: 'bg-white text-primary ring-1 ring-primary',
+  ADMIN: 'bg-primary text-white',
 };
 
 export const ROLE_INFO = Object.fromEntries(

@@ -173,29 +173,30 @@ describe('Admin RBAC (dev demo login)', () => {
     (await request(app.getHttpServer()).post('/v1/dev/admin-login').send({ email }).expect(200))
       .body.accessToken as string;
 
-  it('lists seeded admins of every role', async () => {
+  it('lists the seeded admins (SUPER_ADMIN and ADMIN accounts) with their teams', async () => {
     const res = await request(app.getHttpServer()).get('/v1/dev/admins').expect(200);
     const roles = res.body.data.flatMap((a: { roles: string[] }) => a.roles);
-    expect(roles).toEqual(
-      expect.arrayContaining(['SUPER_ADMIN', 'OPS', 'AGENT', 'FINANCE', 'CONTENT', 'SUPPORT']),
-    );
+    expect([...new Set(roles)].sort()).toEqual(['ADMIN', 'SUPER_ADMIN']);
+    const crm = res.body.data.find((a: { email: string }) => a.email === 'crm@trionnext.local');
+    expect(crm.teams).toEqual(['CRM']);
     expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|totp/i);
   });
 
-  it('returns the admin profile with roles', async () => {
-    const token = await login('ops@trionnext.local');
+  it('returns the admin profile with roles and hidden menus', async () => {
+    const token = await login('admin@trionnext.local');
     const res = await request(app.getHttpServer())
       .get('/v1/admin/me')
       .set('authorization', `Bearer ${token}`)
       .expect(200);
-    expect(res.body.roles).toEqual(['OPS']);
+    expect(res.body.roles).toEqual(['ADMIN']);
+    expect(Array.isArray(res.body.hiddenModules)).toBe(true);
   });
 
   it('enforces permissions on the server (Admins & Settings = SUPER_ADMIN only)', async () => {
-    const ops = await login('ops@trionnext.local');
+    const adminToken = await login('admin@trionnext.local');
     const res = await request(app.getHttpServer())
       .get('/v1/admin/settings')
-      .set('authorization', `Bearer ${ops}`)
+      .set('authorization', `Bearer ${adminToken}`)
       .expect(403);
     expect(res.body.error.code).toBe('FORBIDDEN');
     const sup = await login('super@trionnext.local');
@@ -216,7 +217,7 @@ describe('Admin RBAC (dev demo login)', () => {
       .get('/v1/admin/me')
       .set('authorization', `Bearer ${customer}`)
       .expect(401);
-    const admin = await login('agent@trionnext.local');
+    const admin = await login('admin@trionnext.local');
     await request(app.getHttpServer())
       .get('/v1/me')
       .set('authorization', `Bearer ${admin}`)

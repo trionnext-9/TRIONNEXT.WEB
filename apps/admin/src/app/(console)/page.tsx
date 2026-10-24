@@ -5,7 +5,7 @@ import { requireAdmin } from '@/lib/session';
 
 export default async function Dashboard() {
   const admin = await requireAdmin();
-  const rows = MODULES.map((m) => ({ m, ...moduleAccess(admin.roles, m) }));
+  const rows = MODULES.map((m) => ({ m, ...moduleAccess(admin.roles, m, admin.hiddenModules) }));
   const visible = rows.filter((r) => r.level !== 'none');
   const hidden = rows.filter((r) => r.level === 'none');
 
@@ -20,6 +20,15 @@ export default async function Dashboard() {
           </p>
         ))}
       </header>
+
+      {admin.roles.includes('ADMIN') &&
+      !admin.roles.includes('SUPER_ADMIN') &&
+      !admin.teams.length ? (
+        <p className="max-w-[65ch] rounded-2xl bg-warning-soft px-4 py-3 text-sm text-warning">
+          บัญชีของคุณยังไม่อยู่ทีมใด จึงยังไม่เห็นเมนูหลังบ้าน — ติดต่อ Super Admin ให้ใส่ทีม (เช่น
+          CRM, ACC)
+        </p>
+      ) : null}
 
       <section aria-labelledby="visible-title" className="flex flex-col gap-4">
         <h2 id="visible-title" className="text-lg font-semibold">

@@ -136,7 +136,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
     },
   );
   const full = ctx.level === 'full';
-  // ตอบข้อความได้: OPS, Agent (งานของตัวเอง), Support (VIEW_MESSAGE) — Finance ดูอย่างเดียว
+  // ตอบข้อความได้เมื่อสิทธิ์เต็มหรือจำกัดแบบที่ไม่ใช่ดูอย่างเดียว (ADMIN / SUPER_ADMIN ได้สิทธิ์เต็ม)
   const access = accessOf(ctx.roles, 'requests');
   const canMessage =
     access.level === 'full' || (access.level === 'limited' && access.scope !== 'VIEW_ONLY');

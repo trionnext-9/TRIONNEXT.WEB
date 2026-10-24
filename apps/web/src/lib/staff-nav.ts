@@ -10,9 +10,10 @@ export async function staffNavGroups(staff: Staff): Promise<SideNavGroup[]> {
   const t = await getTranslations('nav');
   const admin = process.env.ADMIN_URL ?? 'http://localhost:3000/admin';
   const roles = staff.roles.filter(isAdminRole);
-  const visible = MODULES.map((m) => ({ m, access: moduleAccess(roles, m) })).filter(
-    (x) => x.access.level !== 'none',
-  );
+  const visible = MODULES.map((m) => ({
+    m,
+    access: moduleAccess(roles, m, staff.hiddenModules),
+  })).filter((x) => x.access.level !== 'none');
   const limited = new Set(visible.filter((x) => x.access.level === 'limited').map((x) => x.m.key));
   return [
     {

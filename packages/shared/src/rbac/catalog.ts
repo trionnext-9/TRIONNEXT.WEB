@@ -1,6 +1,7 @@
 import {
   type Access,
   type AccessScope,
+  ADMIN_ROLES,
   type AdminRoleName,
   accessOf,
   type Permission,
@@ -11,27 +12,13 @@ import {
 export const ROLE_INFO: Record<AdminRoleName, { label: string; summary: string }> = {
   SUPER_ADMIN: {
     label: 'Super Admin',
-    summary: 'ทุกสิทธิ์ รวมจัดการทีมงานและตั้งค่าระบบ — ยกเว้นอนุมัติงานที่ตัวเองสร้าง',
+    summary:
+      'ทุกสิทธิ์ รวมจัดการทีมงาน ตั้งค่าระบบ และสิทธิ์การมองเห็นของแต่ละ Role — ยกเว้นอนุมัติงานที่ตัวเองสร้าง',
   },
-  OPS: {
-    label: 'OPS',
-    summary: 'ดูแลงานปฏิบัติการ: ตรวจ KYC, ลงงาน, มอบหมายคำขอ, ตรวจผลการกดบัตร, เช่ากล้อง, ฝากขาย',
-  },
-  AGENT: {
-    label: 'Agent',
-    summary: 'ทีมงานกดบัตร: ทำเฉพาะคำขอที่ได้รับมอบหมาย ผ่าน Agent Console',
-  },
-  FINANCE: {
-    label: 'Finance',
-    summary: 'การเงิน: อนุมัติคืนเงิน, จ่ายเงินผู้ขาย, ปรับยอด, กระทบยอด, รายงาน, Audit log',
-  },
-  CONTENT: {
-    label: 'Content',
-    summary: 'เนื้อหา: ลงงาน (ไม่รวมจำนวนรับ/ยกเลิก), แคตตาล็อกกล้อง, คูปอง, Banner, FAQ',
-  },
-  SUPPORT: {
-    label: 'Support',
-    summary: 'ดูแลลูกค้า: ดูคำขอและออเดอร์, ตอบข้อความ, สร้างคำขอคืนเงิน, ข้อพิพาท',
+  ADMIN: {
+    label: 'Admin',
+    summary:
+      'ทีมงานหลังบ้าน — เห็นเมนูตามทีมที่อยู่ (เช่น CRM, ACC) ซึ่ง Super Admin กำหนด; ยังไม่อยู่ทีมใดจะไม่เห็นเมนูหลังบ้าน',
   },
 };
 
@@ -303,6 +290,14 @@ export const MODULES: AdminModule[] = [
     prompt: '03',
   },
   {
+    key: 'role-visibility',
+    label: 'สิทธิ์การมองเห็น',
+    desc: 'แบ่งทีม (เช่น CRM, ACC) กำหนดเมนูที่แต่ละทีมเห็นและบัญชีที่อยู่ในทีม — เมนูที่ไม่ได้เปิดให้เข้าไม่ได้ทั้งเมนูและ API',
+    group: 'ระบบ',
+    perms: ['adminsSettings'],
+    prompt: '03',
+  },
+  {
     key: 'settings',
     label: 'ตั้งค่าระบบ',
     desc: 'ค่าบริการ เพดานราคา resale เวลาต่างๆ maintenance mode payment provider',
@@ -322,11 +317,16 @@ export const MODULES: AdminModule[] = [
 
 const RANK = { none: 0, limited: 1, full: 2 } as const;
 
-/** ระดับสิทธิ์ของเมนู = สูงสุดของ permission ที่เกี่ยวข้อง; ถ้าจำกัด แสดงขอบเขตทุกข้อ */
+/**
+ * ระดับสิทธิ์ของเมนู = สูงสุดของ permission ที่เกี่ยวข้อง; ถ้าจำกัด แสดงขอบเขตทุกข้อ
+ * hidden = เมนูที่ทีมของผู้ใช้ไม่ได้เปิดให้ (hiddenModulesFor) → นับเป็นไม่มีสิทธิ์
+ */
 export function moduleAccess(
   roles: readonly AdminRoleName[],
   m: AdminModule,
+  hidden: readonly string[] = [],
 ): { level: Access['level']; notes: string[] } {
+  if (hidden.includes(m.key)) return { level: 'none', notes: [] };
   // สิทธิ์แบบจำกัดที่ไม่ครอบคลุมเมนูนี้ (hideFor) นับเป็นไม่มีสิทธิ์
   const list = m.perms.map((p) => {
     const a = accessOf(roles, p);
@@ -352,11 +352,32 @@ export function moduleAccessForRole(role: AdminRoleName, m: AdminModule) {
   return moduleAccess([role], m);
 }
 
-/** role ที่เปิดเมนูนี้ได้ (ใช้ในหน้าไม่มีสิทธิ์) */
+/** role ที่เปิดเมนูนี้ได้ตามตาราง RBAC (ใช้ในหน้าไม่มีสิทธิ์) — ไม่นับการปิดเมนูของ Super Admin */
 export function rolesFor(m: AdminModule): AdminRoleName[] {
-  return (['SUPER_ADMIN', 'OPS', 'AGENT', 'FINANCE', 'CONTENT', 'SUPPORT'] as const).filter(
-    (r) => moduleAccess([r], m).level !== 'none',
-  );
+  return ADMIN_ROLES.filter((r) => moduleAccess([r], m).level !== 'none');
+}
+
+/**
+ * เมนูที่ทีมเปิดให้เห็นได้ (หน้า "สิทธิ์การมองเห็น") = เมนูที่ ADMIN มีสิทธิ์ตามตาราง RBAC
+ * (ไม่รวมทีมงาน/ตั้งค่า/สิทธิ์การมองเห็น ซึ่งเป็นของ SUPER_ADMIN เท่านั้น)
+ */
+export function teamModules(): AdminModule[] {
+  return MODULES.filter((m) => moduleAccess(['ADMIN'], m).level !== 'none');
+}
+
+/**
+ * เมนูที่ถูกซ่อนสำหรับผู้ใช้ (D16 ปรับ 2026-10-24 เป็นแบบทีม): ADMIN เห็นเฉพาะเมนูที่ทีมที่ตัวเองอยู่เปิดไว้
+ * (อยู่หลายทีม = เห็นรวมกัน, ไม่มีทีม = ไม่เห็นเมนูหลังบ้านเลย) — SUPER_ADMIN ไม่มีเมนูถูกซ่อน
+ * teamVisible = key ของเมนูจากทุกทีมที่ผู้ใช้อยู่ (ตาราง admin_team_modules)
+ */
+export function hiddenModulesFor(
+  roles: readonly AdminRoleName[],
+  teamVisible: readonly string[],
+): string[] {
+  if (roles.includes('SUPER_ADMIN')) return [];
+  return teamModules()
+    .filter((m) => !teamVisible.includes(m.key))
+    .map((m) => m.key);
 }
 
 export const groupsOf = (mods: AdminModule[]) =>

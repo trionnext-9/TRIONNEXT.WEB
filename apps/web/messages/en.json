@@ -360,20 +360,12 @@
     "role": {
       "CUSTOMER": "Customer",
       "SUPER_ADMIN": "Super Admin",
-      "OPS": "OPS",
-      "AGENT": "Agent",
-      "FINANCE": "Finance",
-      "CONTENT": "Content",
-      "SUPPORT": "Support"
+      "ADMIN": "Admin"
     },
     "roleSummary": {
       "CUSTOMER": "Book tickets, rent cameras, buy and resell tickets, see my requests and tickets (this account is verified).",
-      "SUPER_ADMIN": "Every permission, including staff and system settings, except approving their own work.",
-      "OPS": "Operations: KYC review, listings, assigning requests, reviewing booking results, rentals, resale.",
-      "AGENT": "Booking agent: works only on assigned requests through the Agent Console.",
-      "FINANCE": "Finance: refund approval, seller payouts, adjustments, reconciliation, reports, audit log.",
-      "CONTENT": "Content: listings (except capacity/cancel), camera catalog, coupons, banners, FAQ.",
-      "SUPPORT": "Customer support: requests and orders, messages, refund requests, disputes."
+      "SUPER_ADMIN": "Every permission, including staff, system settings and each role's menu visibility, except approving their own work.",
+      "ADMIN": "Back-office staff — sees the menus of their teams (e.g. CRM, ACC), set by the Super Admin."
     },
     "errStaff": "Couldn't open the back office. Pick a role again.",
     "expired": "Your back-office session expired. Pick a role again.",

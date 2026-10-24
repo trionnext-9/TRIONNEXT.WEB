@@ -9,11 +9,12 @@ export default async function ModulePage({ params }: { params: Promise<{ key: st
   const m = MODULES.find((x) => x.key === key);
   if (!m) notFound();
   const admin = await requireAdmin();
-  const { level, notes } = moduleAccess(admin.roles, m);
+  const { level, notes } = moduleAccess(admin.roles, m, admin.hiddenModules);
+  const hidden = admin.hiddenModules.includes(m.key);
 
   // ตรวจสิทธิ์ที่ server ก่อน render — เปิดลิงก์ตรงก็เข้าไม่ได้
   if (level === 'none')
-    return <Forbidden ctx={{ admin, module: m, level, notes, roles: admin.roles }} />;
+    return <Forbidden ctx={{ admin, module: m, level, notes, roles: admin.roles, hidden }} />;
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">

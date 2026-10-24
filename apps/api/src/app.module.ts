@@ -20,6 +20,7 @@ import { CatalogModule } from './modules/catalog/catalog.module';
 import { DevAuthModule } from './modules/dev-auth/dev-auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { MePortalModule } from './modules/me-portal/me-portal.module';
+import { RoleVisibilityModule } from './modules/role-visibility/role-visibility.module';
 import { SettingsModule } from './modules/settings/settings.module';
 
 export const devLoginEnabled = () =>
@@ -79,6 +80,7 @@ const devModules = (): DynamicModule[] => (devLoginEnabled() ? [{ module: DevAut
     BackofficeCustomersModule,
     BackofficeFinanceModule,
     BackofficeSystemModule,
+    RoleVisibilityModule,
     ...devModules(),
   ],
   providers: [

@@ -181,7 +181,7 @@ describe('me-portal: auth', () => {
   });
 
   it('rejects an admin token on customer endpoints', async () => {
-    const admin = await http().post('/v1/dev/admin-login').send({ email: 'ops@trionnext.local' });
+    const admin = await http().post('/v1/dev/admin-login').send({ email: 'admin@trionnext.local' });
     if (admin.status !== 200 && admin.status !== 201) return; // dev login ปิดอยู่ในบาง env
     await get('orders', admin.body.accessToken as string).expect(401);
   });

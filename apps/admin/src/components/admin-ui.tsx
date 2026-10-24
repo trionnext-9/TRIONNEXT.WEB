@@ -17,14 +17,20 @@ export function Forbidden({ ctx }: { ctx: ModuleContext }) {
       </span>
       <h1 className="text-2xl font-bold tracking-tight">{ctx.module.label}</h1>
       <p className="text-muted">
-        Role ของคุณ ({ctx.roles.map((r) => ROLE_INFO[r].label).join(', ')}) มองไม่เห็นเมนูนี้
+        {!ctx.hidden
+          ? `Role ของคุณ (${ctx.roles.map((r) => ROLE_INFO[r].label).join(', ')}) มองไม่เห็นเมนูนี้`
+          : ctx.admin.teams.length
+            ? `ทีมของคุณ (${ctx.admin.teams.map((t) => t.name).join(', ')}) ไม่ได้เปิดเมนูนี้ — ติดต่อ Super Admin ถ้าต้องใช้`
+            : 'บัญชีของคุณยังไม่อยู่ทีมใด จึงยังไม่เห็นเมนูหลังบ้าน — ติดต่อ Super Admin ให้ใส่ทีม'}
       </p>
-      <p className="text-sm">
-        <span className="font-semibold">Role ที่เข้าได้:</span>{' '}
-        {rolesFor(ctx.module)
-          .map((r) => ROLE_INFO[r].label)
-          .join(', ')}
-      </p>
+      {ctx.hidden ? null : (
+        <p className="text-sm">
+          <span className="font-semibold">Role ที่เข้าได้:</span>{' '}
+          {rolesFor(ctx.module)
+            .map((r) => ROLE_INFO[r].label)
+            .join(', ')}
+        </p>
+      )}
       <Link
         href="/"
         className="inline-flex min-h-11 w-fit items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-ink hover:bg-primary/90"

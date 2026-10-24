@@ -12,7 +12,13 @@ import {
 import { accessOf, can, type Clock, ErrorCode } from '@trionnext/shared';
 
 import { ApiException } from '../../common/api-exception';
-import { AdminAuthGuard, type AuthAdmin, CurrentAdmin, RequirePermission } from '../../common/auth';
+import {
+  AdminAuthGuard,
+  type AuthAdmin,
+  CurrentAdmin,
+  RequireModule,
+  RequirePermission,
+} from '../../common/auth';
 import { CLOCK } from '../../common/clock';
 import { PrismaService } from '../../infra/prisma.service';
 
@@ -100,6 +106,7 @@ export class BackofficeFinanceController {
 
   // ───────── ออเดอร์ ─────────
   @Get('orders')
+  @RequireModule('orders')
   @RequirePermission('orders')
   async orders(
     @Query('status') statusQ?: string,
@@ -170,6 +177,7 @@ export class BackofficeFinanceController {
   }
 
   @Get('orders/:id')
+  @RequireModule('orders')
   @RequirePermission('orders')
   async order(@Param('id') id: string) {
     const o = await this.prisma.db.order.findUnique({
@@ -304,6 +312,7 @@ export class BackofficeFinanceController {
 
   // ───────── การชำระเงิน + raw webhook events ─────────
   @Get('payments')
+  @RequireModule('payments')
   @RequirePermission('finance')
   async payments(@Query('status') statusQ?: string) {
     const status = pick(PaymentStatus, statusQ);
@@ -385,6 +394,7 @@ export class BackofficeFinanceController {
   // ───────── คืนเงิน (maker–checker) ─────────
   /** เข้าได้ถ้ามี refundCreate หรือ refundApprove — จึงไม่ใช้ @RequirePermission (รับได้สิทธิ์เดียว) */
   @Get('refunds')
+  @RequireModule('refunds')
   async refunds(@CurrentAdmin() admin: AuthAdmin, @Query('status') statusQ?: string) {
     const canCreate = can(admin.roles, 'refundCreate');
     const canApprove = can(admin.roles, 'refundApprove');
@@ -458,6 +468,7 @@ export class BackofficeFinanceController {
 
   // ───────── Payout ─────────
   @Get('payouts')
+  @RequireModule('payouts')
   @RequirePermission('finance')
   async payouts(@Query('status') statusQ?: string) {
     const status = pick(PayoutStatus, statusQ);
@@ -535,6 +546,7 @@ export class BackofficeFinanceController {
 
   // ───────── กระทบยอดรายวัน (14 วันล่าสุด ตามเวลาไทย) ─────────
   @Get('reconciliation')
+  @RequireModule('reconciliation')
   @RequirePermission('finance')
   async reconciliation() {
     const DAYS = 14;
@@ -641,6 +653,7 @@ export class BackofficeFinanceController {
 
   // ───────── ปรับยอด Wallet ─────────
   @Get('adjustments')
+  @RequireModule('adjustments')
   @RequirePermission('finance')
   async adjustments(@Query('status') statusQ?: string) {
     const status = ['REQUESTED', 'APPROVED', 'REJECTED'].includes(statusQ ?? '')
@@ -725,8 +738,9 @@ export class BackofficeFinanceController {
   }
 
   // ───────── รายงาน ─────────
-  /** OPS (OPS_REPORTS) ได้เฉพาะตัวเลขปฏิบัติการ — ห้ามส่งรายได้/GMV/ค่าธรรมเนียมออกไปเลย (ไม่ใช่แค่ซ่อนใน UI) */
+  /** สิทธิ์จำกัด OPS_REPORTS ได้เฉพาะตัวเลขปฏิบัติการ — ห้ามส่งรายได้/GMV/ค่าธรรมเนียมออกไปเลย (ไม่ใช่แค่ซ่อนใน UI) */
   @Get('reports')
+  @RequireModule('reports')
   @RequirePermission('reports')
   async reports(@CurrentAdmin() admin: AuthAdmin) {
     const access = accessOf(admin.roles, 'reports');

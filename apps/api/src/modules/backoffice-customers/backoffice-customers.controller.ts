@@ -15,6 +15,7 @@ import {
   AdminAuthGuard,
   type AuthAdmin,
   CurrentAdmin,
+  RequireModule,
   RequirePermission,
   requireAccess,
 } from '../../common/auth';
@@ -96,6 +97,7 @@ export class BackofficeCustomersController {
 
   // ───────── ผู้ใช้ (ตัวอย่างอ้างอิงสำหรับหน้าอื่น) ─────────
   @Get('users')
+  @RequireModule('users')
   @RequirePermission('users')
   async users(@Query('q') q?: string) {
     const where = {
@@ -152,6 +154,7 @@ export class BackofficeCustomersController {
   }
 
   @Get('users/:id')
+  @RequireModule('users')
   @RequirePermission('users')
   async user(@Param('id') id: string) {
     const u = await this.prisma.db.user.findFirst({
@@ -192,6 +195,7 @@ export class BackofficeCustomersController {
   // ───────── KYC (P03 จะเพิ่มอนุมัติ/ปฏิเสธ + signed URL ดูรูป) ─────────
   // ห้ามคืน nationalIdEnc / idCardImageKey / selfieImageKey — ใช้ select แบบระบุ field เท่านั้น
   @Get('kyc')
+  @RequireModule('kyc')
   @RequirePermission('kyc')
   async kycQueue(@Query('status') status?: string) {
     const s = pickEnum(KycStatus, status);
@@ -229,6 +233,7 @@ export class BackofficeCustomersController {
   }
 
   @Get('kyc/:id')
+  @RequireModule('kyc')
   @RequirePermission('kyc')
   async kycDetail(@Param('id') id: string) {
     const k = await this.prisma.db.kycSubmission.findUnique({
@@ -300,8 +305,9 @@ export class BackofficeCustomersController {
     };
   }
 
-  // ───────── เช่ากล้อง: แคตตาล็อก (CONTENT = CATALOG_ONLY เข้าได้) ─────────
+  // ───────── เช่ากล้อง: แคตตาล็อก (สิทธิ์จำกัด CATALOG_ONLY เข้าได้) ─────────
   @Get('rental-products')
+  @RequireModule('rental-products')
   @RequirePermission('rentals')
   async rentalProducts(@Query('type') type?: string) {
     const where = { deletedAt: null, ...(type ? { type } : {}) };
@@ -385,8 +391,9 @@ export class BackofficeCustomersController {
     };
   }
 
-  // ───────── เช่ากล้อง: เครื่องในสต็อก (CONTENT CATALOG_ONLY ห้าม) ─────────
+  // ───────── เช่ากล้อง: เครื่องในสต็อก (สิทธิ์จำกัด CATALOG_ONLY ห้าม) ─────────
   @Get('rental-units')
+  @RequireModule('rental-units')
   @RequirePermission('rentals')
   async rentalUnits(@CurrentAdmin() admin: AuthAdmin, @Query('status') status?: string) {
     requireAccess(admin, 'rentals', { deny: ['CATALOG_ONLY'] });
@@ -445,8 +452,9 @@ export class BackofficeCustomersController {
     };
   }
 
-  // ───────── เช่ากล้อง: การจอง + ปฏิทินรับ-คืน (CONTENT CATALOG_ONLY ห้าม) ─────────
+  // ───────── เช่ากล้อง: การจอง + ปฏิทินรับ-คืน (สิทธิ์จำกัด CATALOG_ONLY ห้าม) ─────────
   @Get('rental-bookings')
+  @RequireModule('rental-bookings')
   @RequirePermission('rentals')
   async rentalBookings(@CurrentAdmin() admin: AuthAdmin, @Query('status') status?: string) {
     requireAccess(admin, 'rentals', { deny: ['CATALOG_ONLY'] });
@@ -532,7 +540,7 @@ export class BackofficeCustomersController {
     };
   }
 
-  // ───────── ฝากขาย (SUPPORT = DISPUTES_ONLY ห้ามดูรายการ/คิวตรวจ) ─────────
+  // ───────── ฝากขาย (สิทธิ์จำกัด DISPUTES_ONLY ห้ามดูรายการ/คิวตรวจ) ─────────
   private async resaleCapPct() {
     return Number(await this.settings.get('resale.priceCapPercent'));
   }
@@ -607,6 +615,7 @@ export class BackofficeCustomersController {
   }
 
   @Get('resale-listings')
+  @RequireModule('resale-listings')
   @RequirePermission('resale')
   async resaleListings(
     @CurrentAdmin() admin: AuthAdmin,
@@ -639,6 +648,7 @@ export class BackofficeCustomersController {
   }
 
   @Get('resale-review')
+  @RequireModule('resale-review')
   @RequirePermission('resale')
   async resaleReview(@CurrentAdmin() admin: AuthAdmin) {
     requireAccess(admin, 'resale', { deny: ['DISPUTES_ONLY'] });
@@ -693,8 +703,9 @@ export class BackofficeCustomersController {
     };
   }
 
-  // ───────── ข้อพิพาท (SUPPORT เข้าได้) ─────────
+  // ───────── ข้อพิพาท ─────────
   @Get('disputes')
+  @RequireModule('disputes')
   @RequirePermission('resale')
   async disputes(@Query('status') status?: string, @Query('kind') kind?: string) {
     const s = pickEnum(DisputeStatus, status);

@@ -20,6 +20,8 @@ interface DevAdmin {
   email: string;
   name: string;
   roles: string[];
+  /** ทีมหลังบ้านที่อยู่ (เช่น CRM, ACC) — ADMIN เห็นเมนูตามทีม */
+  teams: string[];
 }
 
 export async function generateMetadata() {
@@ -32,14 +34,10 @@ const ROLE_TONE: Record<string, string> = {
   // จุดสีบนแผงกระจกพื้นขาว — ชุดสีระบบเท่านั้น (Navy / Blue / Red / White + สีอ่อนของ Blue/Red) เข้ากับป้าย role ในหลังบ้าน
   CUSTOMER: 'bg-white ring-1 ring-navy/40',
   SUPER_ADMIN: 'bg-navy',
-  OPS: 'bg-primary',
-  AGENT: 'bg-marquee',
-  FINANCE: 'bg-[#dbeafe] ring-1 ring-primary/40',
-  CONTENT: 'bg-[#fee2e2] ring-1 ring-marquee/40',
-  SUPPORT: 'bg-white ring-2 ring-primary',
+  ADMIN: 'bg-primary',
 };
 
-type DemoRole = { key: string; email: string; name: string; staff: boolean };
+type DemoRole = { key: string; email: string; name: string; staff: boolean; teams?: string[] };
 
 /**
  * หน้า login เดียวของระบบ — สไตล์ "Mercury" (พื้นหลังของเหลว + ปุ่มหยดปรอท) ในสีของแบรนด์
@@ -74,7 +72,9 @@ export default async function LoginPage({
     : [];
   const staff: DemoRole[] = (admins?.data ?? []).flatMap((a) => {
     const role = a.roles.find(isAdminRole);
-    return role ? [{ key: role as string, email: a.email, name: a.name, staff: true }] : [];
+    return role
+      ? [{ key: role as string, email: a.email, name: a.name, staff: true, teams: a.teams }]
+      : [];
   });
   const demo = users !== null;
   const ERRORS: Record<string, string> = {
@@ -90,19 +90,22 @@ export default async function LoginPage({
   const message = error && ERRORS[error] ? t(ERRORS[error]) : expired ? t('expired') : null;
 
   // ปุ่มแคปซูลเล็ก (ลูกค้า + ทุก role อยู่แถวเดียวกัน) — คำอธิบาย role อยู่ใน tooltip
+  // บัญชี Admin หลายคนต่างกันที่ทีม → ต่อท้ายชื่อทีม เช่น "Admin · CRM"
+  const roleLabel = (r: DemoRole) =>
+    r.teams?.length ? `${t(`role.${r.key}`)} · ${r.teams.join(' + ')}` : t(`role.${r.key}`);
   const roleButton = (r: DemoRole) => (
-    <li key={r.key} className="shrink-0">
+    <li key={r.email} className="shrink-0">
       <form action={r.staff ? adminLogin : devLogin} method={r.staff ? 'post' : undefined}>
         <input type="hidden" name="email" value={r.email} />
         {r.staff ? null : <input type="hidden" name="next" value={next} />}
         <button
           type="submit"
           title={`${r.name} — ${t(`roleSummary.${r.key}`)}`}
-          aria-label={t('loginAs', { role: t(`role.${r.key}`) })}
+          aria-label={t('loginAs', { role: roleLabel(r) })}
           className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-navy/15 bg-white px-3 text-sm font-semibold text-navy transition-colors hover:border-navy hover:bg-navy hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${ROLE_TONE[r.key]}`} />
-          {t(`role.${r.key}`)}
+          {roleLabel(r)}
         </button>
       </form>
     </li>
