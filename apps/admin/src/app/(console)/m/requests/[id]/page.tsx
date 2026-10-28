@@ -15,7 +15,6 @@ import {
 import {
   DELIVERY_METHOD,
   methodLabel,
-  Note,
   OUTCOME,
   type Preference,
   PreferenceList,
@@ -43,7 +42,6 @@ interface Attempt {
   platformFeeSatang: number | null;
   platformOrderRef: string | null;
   evidenceCount: number;
-  customerDecision: string | null;
   reviewStatus: string;
   reviewerName: string | null;
   reviewNote: string | null;
@@ -67,7 +65,6 @@ interface RequestDetail {
   refundTo: string;
   attendeeCount: number;
   queuePosition: number | null;
-  decisionDeadline: string | null;
   createdAt: string;
   customer: { id: string; displayName: string; email: string | null; phone: string | null };
   listing: {
@@ -121,7 +118,6 @@ const ORDER_STATUS: Record<string, { label: string; tone: PillTone }> = {
 
 const ORDER_PURPOSE: Record<string, string> = {
   AGENT_REQUEST: 'ค่าบัตรสูงสุด + ค่าบริการ',
-  AGENT_TOPUP: 'ส่วนต่างทางเลือก',
 };
 
 export default async function RequestDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -173,13 +169,6 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
         </div>
         <StatusPill map={REQUEST_STATUS} value={r.status} />
       </div>
-
-      {r.status === 'NEEDS_CUSTOMER_DECISION' ? (
-        <Note tone="danger">
-          ไม่ได้ทั้ง 4 เงื่อนไข — รอลูกค้าตอบทางเลือกภายใน {dateTime(r.decisionDeadline)}{' '}
-          (ถ้าปฏิเสธหรือไม่ตอบ: คืนค่าบัตรเต็มจำนวน แต่ไม่คืนค่าบริการ)
-        </Note>
-      ) : null}
 
       <DetailList
         items={[
@@ -285,7 +274,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
           }
         >
           {r.messages.length === 0 ? (
-            <Empty text="ยังไม่มีข้อความ — แชตกับลูกค้า (เช่น ขอ OTP หรือแจ้งทางเลือก) จะแสดงที่นี่" />
+            <Empty text="ยังไม่มีข้อความ — แชตกับลูกค้า (เช่น ขอ OTP) จะแสดงที่นี่" />
           ) : (
             <ol className="flex flex-col gap-3">
               {r.messages.map((m) => {

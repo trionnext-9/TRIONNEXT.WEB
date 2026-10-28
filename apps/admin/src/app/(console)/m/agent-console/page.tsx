@@ -35,7 +35,6 @@ interface ConsoleRequest {
   maxTicketSatang: number | null;
   queuePosition: number | null;
   attendeeCount: number;
-  decisionDeadline: string | null;
   agent: { id: string; name: string } | null;
   bookingAccount: string | null;
   credential: { revealFrom: string; revealUntil: string; purged: boolean } | null;
@@ -54,7 +53,6 @@ interface ConsoleRes {
   stats: {
     working: number;
     assigned: number;
-    needsDecision: number;
     resultSubmitted: number;
     total: number;
   };
@@ -140,11 +138,6 @@ function RequestCard({ r, showAgent }: { r: ConsoleRequest; showAgent: boolean }
               <span className="text-muted">{dateTime(r.lastAttempt.createdAt)}</span>
             </span>
           ) : null}
-          {r.status === 'NEEDS_CUSTOMER_DECISION' ? (
-            <span className="font-semibold text-danger">
-              รอลูกค้าตอบทางเลือกภายใน {dateTime(r.decisionDeadline)}
-            </span>
-          ) : null}
         </div>
         {ACTIONABLE.includes(r.status) ? (
           <div className="flex flex-wrap gap-2">
@@ -186,11 +179,6 @@ export default async function AgentConsolePage({
         items={[
           { label: 'งานที่ต้องทำ', value: res.stats.working, tone: 'primary' },
           { label: 'มอบหมายแล้ว รอเริ่ม', value: res.stats.assigned },
-          {
-            label: 'รอลูกค้าตัดสินใจ',
-            value: res.stats.needsDecision,
-            tone: res.stats.needsDecision ? 'danger' : 'navy',
-          },
           { label: 'ส่งผลแล้ว รอตรวจ', value: res.stats.resultSubmitted },
         ]}
       />

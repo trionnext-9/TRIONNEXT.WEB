@@ -30,7 +30,8 @@
     "closeMenu": "Close menu",
     "toggleMenu": "Show/hide menu",
     "home": "Home",
-    "limited": "Limited"
+    "limited": "Limited",
+    "pendingCount": "{n} pending"
   },
   "footer": {
     "tagline": "We don't sell tickets. Our team books them for you on the organizer's platform.",
@@ -62,6 +63,7 @@
     "refNo": "Reference {id}"
   },
   "status": {
+    "COMING_SOON": "Coming soon",
     "OPEN": "Taking requests",
     "NEARLY_FULL": "Almost full",
     "FULL": "Full · Waitlist open",
@@ -112,7 +114,6 @@
     "dockResaleHint": "Buy resale with Escrow",
     "railPrev": "Scroll left",
     "railNext": "Scroll right",
-    "dockLive": "{n} open for requests now",
     "dockPopular": "Popular"
   },
   "listing": {
@@ -133,7 +134,7 @@
     "filterAll": "All",
     "filterOpen": "Open",
     "filterNearlyFull": "Almost full",
-    "filterFull": "Full · Waitlist",
+    "filterComingSoon": "Coming soon",
     "filterClosed": "Closed",
     "emptyTitle": "No events here yet",
     "emptyBody": "Try another filter, or send us a link to an event you want booked.",
@@ -156,6 +157,8 @@
     "ctaWaitlist": "Book for me",
     "waitlistNote": "We're full. We'll notify the waitlist in order when a spot opens.",
     "closedNote": "Requests are closed. Check resale tickets below.",
+    "ctaComingSoon": "Not taking requests yet",
+    "comingSoonNote": "Announced early. We'll start taking requests soon.",
     "resaleTitle": "Resale tickets for this event",
     "resaleEmpty": "No resale tickets for this event yet"
   },
@@ -186,6 +189,7 @@
     "calculating": "Calculating…",
     "fixErrors": "Fix your choices to see the total",
     "notAccepting": "This event isn't taking requests",
+    "notOpenYet": "This event isn't taking requests yet",
     "submitting": "Sending request…",
     "submitLoginNote": "Sign in first — the button takes you to sign-in",
     "needPhone": "Verify your phone number before sending a request",
@@ -203,7 +207,6 @@
     "CANCELLED": "Cancelled",
     "ASSIGNED": "Agent assigned",
     "IN_PROGRESS": "Booking now",
-    "NEEDS_CUSTOMER_DECISION": "Your decision needed",
     "RESULT_SUBMITTED": "Result under review",
     "SECURED": "Tickets secured",
     "FAILED": "Couldn't book",
@@ -222,7 +225,10 @@
     "emptyBody": "Pick an open event and rank your choices.",
     "paid": "Paid {amount}",
     "onSale": "On sale {date}",
-    "decide": "Respond within"
+    "daysLeft": "{n, plural, one {# day} other {# days}}",
+    "today": "Today",
+    "ended": "Ended",
+    "showDate": "Show date {date}"
   },
   "request": {
     "timeline": "Request status",
@@ -234,10 +240,6 @@
     "stepCompleted": "Completed",
     "stepFailed": "Couldn't book",
     "queue": "Queue #{n} (first paid, first served)",
-    "decisionTitle": "None of your 4 choices were available, but there's an alternative",
-    "decisionBody": "Respond before time runs out. No answer counts as declining, and you'll get the full ticket amount back (the service fee is not refunded).",
-    "accept": "Accept alternative",
-    "decline": "Decline",
     "preferences": "Your ranked choices",
     "matched": "Booked this one",
     "together": "Together",
@@ -651,7 +653,6 @@
       "purpose": {
         "PRIMARY": "Order",
         "AGENT_REQUEST": "Booking request",
-        "AGENT_TOPUP": "Alternative top-up",
         "RENTAL": "Rental",
         "RENTAL_EXTENSION": "Rental extension",
         "RENTAL_DAMAGE": "Rental damage",

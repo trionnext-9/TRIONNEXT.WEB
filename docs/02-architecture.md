@@ -40,7 +40,7 @@ trionnext/
 │  │     └─ modules/
 │  │        ├─ auth/ users/ kyc/
 │  │        ├─ catalog/    # source platforms, event listings, showtimes, zones, waitlist
-│  │        ├─ agent/      # booking requests, preferences, quote, assignment, attempts, review, decision
+│  │        ├─ agent/      # booking requests, preferences, quote, assignment, attempts, review
 │  │        ├─ vault/      # customer credentials + booking accounts (key แยก, reveal window, purge)
 │  │        ├─ cart/ orders/ coupons/ invoices/
 │  │        ├─ payments/   # PaymentProvider interface + adapters/ (mock, omise, 2c2p, gbprimepay…)
@@ -160,7 +160,6 @@ Outbox worker: poll ทุก 1 วินาที `SELECT … FOR UPDATE SKIP L
 | `expire-holds` | ทุก 30 วิ | order ที่เลย `holdExpiresAt` → EXPIRED + คืน capacity / unit / listing |
 | `listing-close` | ทุก 1 นาที | ปิดรับคำขอเมื่อถึง `requestCloseAt`; แจ้ง OPS ถ้ายังมีคำขอไม่ถูกมอบหมาย |
 | `agent-onsale-reminders` | ทุก 5 นาที | แจ้งลูกค้า/ทีมงานก่อนเปิดขาย 1 ชม. |
-| `agent-decision-timeout` | ทุก 30 วิ | NEEDS_CUSTOMER_DECISION ที่เลย deadline → FAILED → คืนค่าบัตร (ไม่คืนค่าบริการ) |
 | `credential-purge` | ทุก 15 นาที | ลบ CustomerCredential ที่ถึง `purgeAt` (เขียนทับแล้วลบ, ลง audit) |
 | `agent-auto-complete` | ทุกชั่วโมง | DELIVERED เกิน `agent.autoCompleteHours` → COMPLETED |
 | `rental-reminders` | ทุกชั่วโมง | แจ้งเตือนก่อนรับ/คืน 24 ชม., mark OVERDUE |

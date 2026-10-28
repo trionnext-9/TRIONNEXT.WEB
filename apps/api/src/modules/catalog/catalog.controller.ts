@@ -7,7 +7,7 @@ import { CatalogService } from './catalog.service';
 
 class ListEventsQuery extends createZodDto(
   z.object({
-    status: z.enum(['open', 'nearly_full', 'full', 'closed']).optional(),
+    status: z.enum(['open', 'nearly_full', 'coming_soon', 'full', 'closed']).optional(),
     eventType: z.string().max(40).optional(),
     province: z.string().max(80).optional(),
     q: z.string().max(100).optional(),

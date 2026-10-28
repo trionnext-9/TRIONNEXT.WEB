@@ -1,5 +1,6 @@
 /** Response types ของ API (จะถูกแทนด้วย client ที่ orval generate จาก OpenAPI) */
-export type PublicListingStatus = 'OPEN' | 'FULL' | 'CLOSED' | 'ENDED' | 'CANCELLED';
+/** COMING_SOON = ประกาศล่วงหน้า "เร็วๆ นี้": เห็นงานได้ แต่ยังส่งคำขอไม่ได้ */
+export type PublicListingStatus = 'COMING_SOON' | 'OPEN' | 'FULL' | 'CLOSED' | 'ENDED' | 'CANCELLED';
 
 export interface ListingSummary {
   id: string;
@@ -91,9 +92,10 @@ export interface Page<T> {
 export interface RequestListItem {
   requestNo: string;
   status: string;
-  listing: { slug: string; title: string; venueName: string; onSaleAt: string } | null;
+  listing: { slug: string; title: string; venueName: string; artist: string | null; onSaleAt: string } | null;
+  /** วันแสดงที่ใช้บนการ์ดตั๋ว (รอบของบัตรที่ได้ หรือรอบแรกสุดในเงื่อนไข) */
+  showAt: string | null;
   paidSatang: number | null;
-  decisionDeadline: string | null;
   createdAt: string;
 }
 
@@ -105,7 +107,6 @@ export interface RequestDetail {
   deliveryMethod: string | null;
   refundTo: string;
   queuePosition: number | null;
-  decisionDeadline: string | null;
   securedAt: string | null;
   deliveredAt: string | null;
   listing: {
@@ -139,7 +140,6 @@ export interface RequestDetail {
     platformOrderRef: string | null;
     evidenceCount: number;
   } | null;
-  alternative: Record<string, unknown> | null;
   settlement: { kind: 'SECURED' | 'FAILED'; refundSatang: number; feeSatang: number; ticketSatang?: number } | null;
   tickets: { id: string; zoneLabel: string; seatLabel: string | null; status: string }[];
   messages: { id: string; senderType: 'USER' | 'ADMIN' | 'SYSTEM'; body: string; createdAt: string }[];

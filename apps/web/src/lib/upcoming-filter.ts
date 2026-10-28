@@ -8,6 +8,7 @@ export const UPCOMING_STATUSES = [
   'open',
   'nearly_full',
   'full',
+  'coming_soon',
   'closed',
   'ended',
   'cancelled',

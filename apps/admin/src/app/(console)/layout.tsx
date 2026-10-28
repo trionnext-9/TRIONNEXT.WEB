@@ -1,102 +1,72 @@
 import { type ReactNode } from 'react';
 
-import { logout } from '@/lib/actions';
-import { groupsOf, MODULES, moduleAccess, ROLE_INFO } from '@/lib/rbac-ui';
-import { requireAdmin } from '@/lib/session';
+import { fetchNavCounts } from '@/lib/actions';
+import { groupsOf, MODULES, moduleAccess } from '@/lib/rbac-ui';
+import { type Admin, requireAdmin } from '@/lib/session';
 
+import { NavCountsProvider } from './nav-counts';
 import { SideLink } from './side-link';
-import { SidebarToggle } from './sidebar-toggle';
+import { SiteHeader } from './site-header';
 
-export default async function ConsoleLayout({ children }: { children: ReactNode }) {
-  const admin = await requireAdmin();
+/** เมนูหลังบ้านตามสิทธิ์ — ใช้ทั้งแถบที่ค้างทางซ้าย (จอ ≥1280px) และแผงเมนู ☰ (จอเล็กกว่า) */
+function AdminNav({ admin }: { admin: Admin }) {
   // เมนูแสดงเฉพาะที่ role มีสิทธิ์ — การซ่อนเมนูเป็นแค่ UX, หน้า/endpoint ตรวจสิทธิ์ซ้ำที่ server
   const visible = MODULES.filter(
     (m) => moduleAccess(admin.roles, m, admin.hiddenModules).level !== 'none',
   );
-  const groups = groupsOf(visible);
+  return (
+    <nav aria-label="เมนูหลังบ้าน" className="flex flex-col gap-0.5">
+      {/* เมนูแรกพาไปหน้าแรกของเว็บลูกค้า */}
+      <SideLink href={process.env.WEB_URL ?? 'http://localhost:3002'}>หน้าแรก</SideLink>
+      {Object.entries(groupsOf(visible)).map(([group, mods]) => (
+        <div key={group} className="flex flex-col gap-0.5">
+          <span className="px-3 pb-1 pt-5 text-sm font-bold text-primary">{group}</span>
+          {mods.map((m) => (
+            <SideLink
+              key={m.key}
+              href={`/m/${m.key}`}
+              limited={moduleAccess(admin.roles, m, admin.hiddenModules).level === 'limited'}
+              moduleKey={m.key}
+            >
+              {m.label}
+            </SideLink>
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+/**
+ * โครงหน้าหลังบ้าน = โครงหน้าเว็บของทีมงาน (apps/web [locale]/layout + StaffSidebar + SiteHeader): กดเมนูจากหน้าเว็บ
+ * มาหลังบ้านแล้วแถบบน/แถบข้างเหมือนเดิมทุกอย่าง เปลี่ยนแค่เนื้อหา (ผู้ใช้ขอ 2026-10-28 — เอาแถบ Demo Mode และ header เดิมออก)
+ */
+export default async function ConsoleLayout({ children }: { children: ReactNode }) {
+  const admin = await requireAdmin();
+  const navCounts = (await fetchNavCounts()) ?? {};
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-navy px-4 py-2 text-center text-xs text-white">
-        <span className="font-semibold">Demo Mode</span>
-        <span className="text-white/70">คุณกำลังดูระบบในฐานะ</span>
-        {admin.roles.map((r) => (
-          <span key={r} className={`rounded-full px-2 py-0.5 font-semibold ${ROLE_INFO[r].tone}`}>
-            {ROLE_INFO[r].label}
-          </span>
-        ))}
-        {admin.teams.length ? (
-          <span className="text-white/70">
-            ทีม{' '}
-            <span className="font-semibold text-white">
-              {admin.teams.map((t) => t.name).join(', ')}
-            </span>
-          </span>
-        ) : null}
-        <a
-          href={`${process.env.WEB_URL ?? 'http://localhost:3000'}/login`}
-          className="font-semibold underline underline-offset-2 hover:no-underline"
-        >
-          สลับ Role
-        </a>
-      </div>
-
-      <div className="flex flex-1 flex-col md:flex-row">
-        {/* หน้าตาเดียวกับแถบเมนูทีมงานบนหน้าเว็บ (apps/web staff-sidebar): กดเมนูจากหน้าเว็บมาหลังบ้านแล้วแถบไม่เปลี่ยน
-            (ผู้ใช้ขอ 2026-10-24) — ชื่อ/อีเมลด้านบน, พื้นขาว, หัวข้อกลุ่มสีน้ำเงินขนาดเท่ารายการ, ค้างเต็มความสูงจอ */}
+    <NavCountsProvider initial={navCounts} load={fetchNavCounts}>
+      <div className="flex">
+        {/* leading-[1.65] = ระยะบรรทัดของ body หน้าเว็บ — ชื่อ/เมนูอยู่ตำแหน่งเดียวกันเป๊ะตอนสลับหน้าเว็บ ↔ หลังบ้าน */}
         <aside
           id="admin-sidebar"
-          className="border-b border-line bg-surface md:sticky md:top-0 md:flex md:h-dvh md:w-64 md:shrink-0 md:flex-col md:gap-3 md:self-start md:overflow-y-auto md:border-b-0 md:border-r md:px-3 md:pb-6 md:pt-4"
+          className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-3 self-start overflow-y-auto border-r border-line bg-surface px-3 pb-6 pt-[calc(env(safe-area-inset-top,0px)+1rem)] leading-[1.65] xl:flex"
         >
-          <span className="hidden min-w-0 flex-col px-3 md:flex">
+          <span className="flex min-w-0 flex-col px-3">
             <span className="truncate font-semibold">{admin.name}</span>
             <span className="truncate text-xs text-ink">{admin.email}</span>
           </span>
-          <nav
-            aria-label="เมนูหลังบ้าน"
-            className="flex gap-0.5 overflow-x-auto px-2 py-3 md:flex-col md:overflow-visible md:p-0"
-          >
-            {/* เมนูแรกพาไปหน้าแรกของเว็บลูกค้า */}
-            <SideLink href={process.env.WEB_URL ?? 'http://localhost:3002'}>หน้าแรก</SideLink>
-            {Object.entries(groups).map(([group, mods]) => (
-              <div key={group} className="contents md:flex md:flex-col md:gap-0.5">
-                <span className="hidden px-3 pb-1 pt-5 text-sm font-bold text-primary md:block">
-                  {group}
-                </span>
-                {mods.map((m) => (
-                  <SideLink
-                    key={m.key}
-                    href={`/m/${m.key}`}
-                    limited={moduleAccess(admin.roles, m, admin.hiddenModules).level === 'limited'}
-                  >
-                    {m.label}
-                  </SideLink>
-                ))}
-              </div>
-            ))}
-          </nav>
+          <AdminNav admin={admin} />
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-8">
-            <SidebarToggle label="เปิด/ปิดเมนู" />
-            <div className="ml-auto" />
-            <div className="flex flex-col items-end leading-tight">
-              <span className="text-sm font-semibold">{admin.name}</span>
-              <span className="text-xs text-muted">{admin.email}</span>
-            </div>
-            <form action={logout}>
-              <button
-                type="submit"
-                className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold hover:bg-surface-2"
-              >
-                ออกจากระบบ
-              </button>
-            </form>
-          </header>
-          <main className="flex-1 px-4 py-8 sm:px-8">{children}</main>
+        <div className="min-w-0 flex-1">
+          <SiteHeader admin={admin} nav={<AdminNav admin={admin} />} />
+          <main id="main" className="px-4 py-8 sm:px-8">
+            {children}
+          </main>
         </div>
       </div>
-    </div>
+    </NavCountsProvider>
   );
 }

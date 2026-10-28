@@ -21,16 +21,17 @@ export interface FilterOption {
   label: string;
 }
 
-// สีจุดหน้าชิปสถานะ: เปิดรับ = เขียว, ใกล้เต็ม = ส้ม, เต็ม = แดง, ปิดรับ = เทาเดียวกับปุ่มการ์ด
+// สีจุดหน้าชิปสถานะ: เปิดรับ = เขียว, ใกล้เต็ม = ส้ม, เต็ม = แดง, เร็วๆ นี้ = ฟ้า, ปิดรับ = เทาเดียวกับปุ่มการ์ด
 const STATUS_DOT: Record<UpcomingStatus, string> = {
   open: 'bg-success',
   nearly_full: 'bg-warning',
   full: 'bg-marquee',
+  coming_soon: 'bg-primary',
   closed: 'bg-[#6B7280]',
   ended: 'bg-muted',
   cancelled: 'bg-muted',
 };
-const CORE_STATUSES: UpcomingStatus[] = ['open', 'nearly_full', 'full', 'closed'];
+const CORE_STATUSES: UpcomingStatus[] = ['open', 'nearly_full', 'full', 'coming_soon', 'closed'];
 
 /**
  * แผงตัวกรองหน้า /upcoming + grid การ์ด (การ์ด render ที่ server แล้วส่งมาเป็น ReactNode ตาม id)

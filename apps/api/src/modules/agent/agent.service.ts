@@ -21,6 +21,18 @@ import { CLOCK } from '../../common/clock';
 import { PrismaService } from '../../infra/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 
+/**
+ * รับคำขอได้เฉพาะงาน OPEN / FULL ที่ยังไม่ถึง requestCloseAt (FULL → ตรวจ capacity ต่อ)
+ * งานประกาศล่วงหน้า (COMING_SOON) ตอบ REQUESTS_NOT_OPEN ให้หน้าเว็บบอกว่า "ยังไม่เปิดรับ" ไม่ใช่ "ปิดรับแล้ว"
+ */
+function assertAccepting(listing: { status: string; requestCloseAt: Date }, now: Date) {
+  if (listing.requestCloseAt <= now) throw new ApiException(ErrorCode.REQUESTS_CLOSED);
+  if (listing.status === 'COMING_SOON') throw new ApiException(ErrorCode.REQUESTS_NOT_OPEN);
+  if (listing.status !== 'OPEN' && listing.status !== 'FULL') {
+    throw new ApiException(ErrorCode.REQUESTS_CLOSED);
+  }
+}
+
 @Injectable()
 export class AgentService {
   constructor(
@@ -40,10 +52,7 @@ export class AgentService {
     });
     if (!listing) throw new ApiException(ErrorCode.NOT_FOUND);
 
-    const now = this.clock.now();
-    const accepting =
-      (listing.status === 'OPEN' || listing.status === 'FULL') && listing.requestCloseAt > now;
-    if (!accepting) throw new ApiException(ErrorCode.REQUESTS_CLOSED);
+    assertAccepting(listing, this.clock.now());
     return this.price(listing, input);
   }
 
@@ -131,9 +140,7 @@ export class AgentService {
 
         const now = this.clock.now();
         await this.expireStaleHolds(tx, listing.id, now);
-        if (!['OPEN', 'FULL'].includes(listing.status) || listing.requestCloseAt <= now) {
-          throw new ApiException(ErrorCode.REQUESTS_CLOSED);
-        }
+        assertAccepting(listing, now);
         const pricing = await this.price(listing, input);
 
         const pendingWhere = {
@@ -302,27 +309,50 @@ export class AgentService {
     const rows = await this.prisma.db.bookingRequest.findMany({
       where: { userId },
       include: {
-        listing: { select: { slug: true, title: true, onSaleAt: true, venueName: true } },
+        listing: {
+          select: {
+            slug: true,
+            title: true,
+            onSaleAt: true,
+            venueName: true,
+            artists: true,
+            showtimes: { select: { startsAt: true }, orderBy: { startsAt: 'asc' }, take: 1 },
+          },
+        },
         orders: { where: { purpose: 'AGENT_REQUEST' }, select: { totalSatang: true } },
+        preferences: { select: { showtime: { select: { startsAt: true } } } },
+        tickets: { select: { showtime: { select: { startsAt: true } } }, take: 1 },
       },
       orderBy: { createdAt: 'desc' },
     });
     return {
-      data: rows.map((r) => ({
-        requestNo: r.requestNo,
-        status: r.status,
-        listing: r.listing
-          ? {
-              slug: r.listing.slug,
-              title: r.listing.title,
-              venueName: r.listing.venueName,
-              onSaleAt: r.listing.onSaleAt.toISOString(),
-            }
-          : null,
-        paidSatang: r.orders[0]?.totalSatang ?? null,
-        decisionDeadline: r.decisionDeadline?.toISOString() ?? null,
-        createdAt: r.createdAt.toISOString(),
-      })),
+      data: rows.map((r) => {
+        // วันแสดงบนการ์ดตั๋ว: รอบของบัตรที่ได้ → รอบแรกสุดในเงื่อนไขที่ลูกค้าเลือก → รอบแรกของงาน
+        const prefShows = r.preferences
+          .map((p) => p.showtime?.startsAt.getTime())
+          .filter((t): t is number => t != null);
+        const showAt =
+          r.tickets[0]?.showtime?.startsAt ??
+          (prefShows.length ? new Date(Math.min(...prefShows)) : null) ??
+          r.listing?.showtimes[0]?.startsAt ??
+          null;
+        return {
+          requestNo: r.requestNo,
+          status: r.status,
+          listing: r.listing
+            ? {
+                slug: r.listing.slug,
+                title: r.listing.title,
+                venueName: r.listing.venueName,
+                artist: r.listing.artists[0] ?? null,
+                onSaleAt: r.listing.onSaleAt.toISOString(),
+              }
+            : null,
+          showAt: showAt?.toISOString() ?? null,
+          paidSatang: r.orders[0]?.totalSatang ?? null,
+          createdAt: r.createdAt.toISOString(),
+        };
+      }),
       nextCursor: null,
     };
   }
@@ -379,8 +409,6 @@ export class AgentService {
       settlement = { kind: 'FAILED', refundSatang: s.refundSatang, feeSatang: s.keptFeeSatang };
     }
 
-    const alternative = [...r.attempts].reverse().find((a) => a.outcome === 'ALTERNATIVE_OFFERED');
-
     return {
       requestNo: r.requestNo,
       status: r.status,
@@ -389,7 +417,6 @@ export class AgentService {
       deliveryMethod: r.deliveryMethod,
       refundTo: r.refundTo,
       queuePosition: r.queuePosition,
-      decisionDeadline: r.decisionDeadline?.toISOString() ?? null,
       securedAt: r.securedAt?.toISOString() ?? null,
       deliveredAt: r.deliveredAt?.toISOString() ?? null,
       listing: r.listing
@@ -431,10 +458,6 @@ export class AgentService {
             evidenceCount: secured.evidenceKeys.length,
           }
         : null,
-      alternative:
-        r.status === 'NEEDS_CUSTOMER_DECISION' && alternative
-          ? (alternative.alternativeDetail as Record<string, unknown>)
-          : null,
       settlement,
       tickets: r.tickets.map((t) => ({
         id: t.id,

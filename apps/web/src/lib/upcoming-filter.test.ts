@@ -94,6 +94,17 @@ describe('upcoming filter', () => {
     expect(ids({ status: 'closed' })).toEqual(['orbit']);
   });
 
+  it('keeps announced (coming soon) events out of open', () => {
+    const soon = toUpcomingItem(listing({ id: 'soon', status: 'COMING_SOON', remainingCapacity: 10 }));
+    const { results, counts } = filterUpcoming([...items, soon], {
+      ...DEFAULT_UPCOMING_FILTER,
+      status: 'coming_soon',
+    });
+    expect(results.map((i) => i.id)).toEqual(['soon']);
+    expect(counts).toMatchObject({ '': 5, open: 2, coming_soon: 1, closed: 1 });
+    expect(parseUpcomingFilter({ status: 'coming_soon' }).status).toBe('coming_soon');
+  });
+
   it('counts statuses under the other filters only', () => {
     const { counts } = run({ status: 'closed', type: 'CONCERT' });
     expect(counts).toMatchObject({ '': 3, open: 1, nearly_full: 1, full: 1, closed: 1, ended: 0 });

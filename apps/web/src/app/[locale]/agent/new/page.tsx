@@ -68,7 +68,7 @@ export default async function NewRequestPage({
       {listing.status === 'OPEN' ? (
         <RequestBuilder listing={listing} viewer={{ signedIn: me != null, phoneVerified: me?.phoneVerified ?? false }} />
       ) : (
-        <EmptyState title={t('notAccepting')} />
+        <EmptyState title={listing.status === 'COMING_SOON' ? t('notOpenYet') : t('notAccepting')} />
       )}
     </div>
   );

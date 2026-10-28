@@ -47,14 +47,22 @@ body {
   --tn-marquee-soft: #3b1619;
 }
 
-/* แถบเมนูข้างหลังบ้าน: ปุ่ม ☰ (SidebarToggle) — มือถือปิดเป็นค่าเริ่มต้น, จอใหญ่เปิดเป็นค่าเริ่มต้น */
-@media (max-width: 47.99rem) {
-  html:not([data-admin-nav='open']) #admin-sidebar {
+/* แถบเมนูข้างหลังบ้าน (w-64) แสดงที่จอ ≥1280px เหมือนแถบทีมงานบนหน้าเว็บ — ปุ่ม ☰ (SidebarToggle) ปิดได้ผ่าน data-admin-nav
+   บน <html>; จอเล็กกว่าใช้แผงเมนู ☰ (MenuDrawer) */
+@media (min-width: 80rem) {
+  html[data-admin-nav='closed'] #admin-sidebar {
     display: none;
   }
 }
-@media (min-width: 48rem) {
-  html[data-admin-nav='closed'] #admin-sidebar {
-    display: none;
+
+/* แผงเมนู ☰ (MenuDrawer) — เหมือน CustomerMenuDrawer ของหน้าเว็บ */
+@keyframes tn-slide-in {
+  from {
+    translate: -100% 0;
+  }
+}
+@keyframes tn-fade-in {
+  from {
+    opacity: 0;
   }
 }

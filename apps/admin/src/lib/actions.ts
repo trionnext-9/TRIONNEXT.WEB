@@ -5,7 +5,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { adminApi } from './admin-api';
-import { ApiError } from './api';
+import { api, ApiError } from './api';
 import { ADMIN_COOKIE } from './session';
 
 /** ออกจากหลังบ้าน แล้วกลับหน้า login เดียวของระบบ */
@@ -104,4 +104,55 @@ export async function deleteTeam(teamId: string): Promise<TeamActionState> {
   }
   revalidatePath('/m/role-visibility');
   return { ok: true, message: 'ลบทีมแล้ว', at: Date.now() };
+}
+
+export interface ListingStatusState {
+  ok: boolean | null;
+  message: string;
+}
+
+/**
+ * เปลี่ยนสถานะงานจากหน้ารายละเอียดงาน (ผู้ใช้ขอ 2026-10-26): `announce` = ประกาศล่วงหน้า "เร็วๆ นี้",
+ * `open` = เปิดรับฝากกด — API ตรวจ state machine + เวลาปิดรับคำขอ + บันทึก audit log
+ */
+export async function changeListingStatus(
+  listingId: string,
+  _prev: ListingStatusState,
+  formData: FormData,
+): Promise<ListingStatusState> {
+  const to = formData.get('to');
+  if (to !== 'announce' && to !== 'open') return { ok: false, message: 'ข้อมูลไม่ถูกต้อง' };
+  try {
+    await adminApi(`/admin/events/${encodeURIComponent(listingId)}/${to}`, { method: 'POST' });
+  } catch (err) {
+    const code = err instanceof ApiError ? err.code : '';
+    return {
+      ok: false,
+      message:
+        code === 'REQUESTS_CLOSED'
+          ? 'เลยเวลาปิดรับคำขอของงานนี้แล้ว'
+          : code === 'INVALID_STATE_TRANSITION'
+            ? 'สถานะงานเปลี่ยนไปแล้ว รีเฟรชหน้าแล้วลองใหม่'
+            : err instanceof ApiError && err.status === 403
+              ? 'ไม่มีสิทธิ์เปลี่ยนสถานะงาน'
+              : 'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง',
+    };
+  }
+  revalidatePath(`/m/events/${listingId}`);
+  revalidatePath('/m/events');
+  return { ok: true, message: to === 'open' ? 'เปิดรับฝากกดแล้ว' : 'ประกาศล่วงหน้าแล้ว' };
+}
+
+/**
+ * จำนวนงานค้างต่อเมนู (ตัวเลขสีแดงบนแถบเมนู) — แถบเรียกซ้ำทุก 30 วิ และทุกครั้งที่เปลี่ยนหน้า
+ * ไม่ redirect เมื่อ token หมดอายุ (เป็นแค่ตัวเลขประกอบเมนู หน้าที่เปิดอยู่จะพาไป login เอง)
+ */
+export async function fetchNavCounts(): Promise<Record<string, number> | null> {
+  const token = (await cookies()).get(ADMIN_COOKIE)?.value;
+  if (!token) return null;
+  try {
+    return (await api<{ counts: Record<string, number> }>('/admin/nav-counts', { token })).counts;
+  } catch {
+    return null;
+  }
 }

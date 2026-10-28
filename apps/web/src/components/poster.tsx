@@ -21,13 +21,21 @@ export function Poster({
   headline?: string;
   sub?: string;
   label: string;
-  size?: 'sm' | 'md' | 'lg';
+  /** xs = ภาพย่อบนการ์ดตั๋ว (64–88px) */
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   className?: string;
   /** เนื้อหาเพิ่มใต้ข้อความ เช่น ปุ่มแคปซูลบน Banner */
   children?: ReactNode;
 }) {
   const h = hueOf(seed);
-  const text = size === 'lg' ? 'text-4xl sm:text-5xl' : size === 'sm' ? 'text-lg' : 'text-2xl';
+  const text =
+    size === 'lg'
+      ? 'text-4xl sm:text-5xl'
+      : size === 'sm'
+        ? 'text-lg'
+        : size === 'xs'
+          ? 'text-[11px] [overflow-wrap:anywhere] sm:text-[13px]'
+          : 'text-2xl';
   return (
     <div
       role="img"

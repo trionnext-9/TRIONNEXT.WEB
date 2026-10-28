@@ -7,8 +7,11 @@ import { CLOCK } from '../../common/clock';
 import { PrismaService } from '../../infra/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 
-/** สถานะที่ลูกค้าเห็น: OPEN ที่เลย requestCloseAt ถือว่า CLOSED ทันที (worker จะปิดจริงภายใน 1 นาที) */
-export type PublicListingStatus = 'OPEN' | 'FULL' | 'CLOSED' | 'ENDED' | 'CANCELLED';
+/**
+ * สถานะที่ลูกค้าเห็น: OPEN / COMING_SOON ที่เลย requestCloseAt ถือว่า CLOSED ทันที (worker จะปิดจริงภายใน 1 นาที)
+ * COMING_SOON = ประกาศล่วงหน้า "เร็วๆ นี้" — เห็นงานได้ แต่ยังส่งคำขอไม่ได้ (ผู้ใช้ขอ 2026-10-26)
+ */
+export type PublicListingStatus = 'COMING_SOON' | 'OPEN' | 'FULL' | 'CLOSED' | 'ENDED' | 'CANCELLED';
 
 const listingSummaryInclude = {
   platform: { select: { name: true } },
@@ -18,7 +21,9 @@ const listingSummaryInclude = {
 
 type ListingWithSummary = Prisma.EventListingGetPayload<{ include: typeof listingSummaryInclude }>;
 
-const VISIBLE_STATUSES = ['OPEN', 'FULL', 'CLOSED'] as const;
+const VISIBLE_STATUSES = ['COMING_SOON', 'OPEN', 'FULL', 'CLOSED'] as const;
+/** สถานะที่ปิดรับเองเมื่อถึง requestCloseAt (ดู publicStatus) */
+const CLOSE_AT_DEADLINE = ['OPEN', 'COMING_SOON'] as const;
 
 function decodeCursor(cursor?: string): number {
   if (!cursor) return 0;
@@ -36,7 +41,8 @@ export class CatalogService {
   ) {}
 
   private publicStatus(l: { status: string; requestCloseAt: Date }): PublicListingStatus {
-    if (l.status === 'OPEN' && l.requestCloseAt <= this.clock.now()) return 'CLOSED';
+    const closesAtDeadline = (CLOSE_AT_DEADLINE as readonly string[]).includes(l.status);
+    if (closesAtDeadline && l.requestCloseAt <= this.clock.now()) return 'CLOSED';
     return l.status as PublicListingStatus;
   }
 
@@ -108,8 +114,14 @@ export class CatalogService {
     if (q.status === 'open' || q.status === 'nearly_full')
       and.push({ status: 'OPEN', requestCloseAt: { gt: now } });
     if (q.status === 'full') and.push({ status: 'FULL' });
+    if (q.status === 'coming_soon') and.push({ status: 'COMING_SOON', requestCloseAt: { gt: now } });
     if (q.status === 'closed') {
-      and.push({ OR: [{ status: 'CLOSED' }, { status: 'OPEN', requestCloseAt: { lte: now } }] });
+      and.push({
+        OR: [
+          { status: 'CLOSED' },
+          { status: { in: [...CLOSE_AT_DEADLINE] }, requestCloseAt: { lte: now } },
+        ],
+      });
     }
     const where: Prisma.EventListingWhereInput = { AND: and };
 

@@ -10,6 +10,7 @@ import {
   Section,
   StatGrid,
 } from '@/components/admin-ui';
+import { ListingStatusActions } from '@/components/listing-status-actions';
 import {
   BOOKING_METHOD,
   DELIVERY_METHOD,
@@ -107,8 +108,18 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
             {e.artists.join(', ') || '–'} · {e.venue}
           </span>
         </div>
-        <StatusPill map={LISTING_STATUS} value={e.status} />
+        <div className="flex flex-col items-start gap-3 sm:items-end">
+          <StatusPill map={LISTING_STATUS} value={e.status} />
+          {full ? <ListingStatusActions listingId={e.id} status={e.status} /> : null}
+        </div>
       </div>
+
+      {e.status === 'COMING_SOON' ? (
+        <Note>
+          ประกาศล่วงหน้าแล้ว ลูกค้าเห็นงานนี้ในหมวด &ldquo;เร็วๆ นี้&rdquo; แต่ยังส่งคำขอไม่ได้ กด &ldquo;เปิดรับฝากกด&rdquo;
+          เมื่อพร้อม — ถ้าเลยเวลาปิดรับคำขอแล้วยังไม่เปิด ระบบจะปิดรับงานนี้เอง
+        </Note>
+      ) : null}
 
       {!full ? (
         <Note>ทีม Content ดูจำนวนรับคำขอได้ แต่ปรับ capacity และยกเลิกงานไม่ได้</Note>

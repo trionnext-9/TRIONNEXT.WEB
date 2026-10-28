@@ -1,17 +1,15 @@
 import { EmptyState } from '@trionnext/ui';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
-import { Countdown } from '@/components/countdown';
-import { RequestStatusBadge } from '@/components/status-badge';
+import { RequestTicket } from '@/components/request-ticket';
 import { Link } from '@/i18n/navigation';
-import { dateTime, money } from '@/lib/format';
 import { authedApi } from '@/lib/session';
 import { type Page, type RequestListItem } from '@/lib/types';
 
 // แท็บตาม docs/01-sitemap.md: รอเปิดขาย / กำลังกด / ได้บัตรแล้ว / ไม่สำเร็จ
 const TABS = {
   waiting: ['DRAFT', 'QUOTE_PENDING', 'QUOTED', 'PENDING_PAYMENT', 'CONFIRMED', 'ASSIGNED'],
-  active: ['IN_PROGRESS', 'NEEDS_CUSTOMER_DECISION', 'RESULT_SUBMITTED'],
+  active: ['IN_PROGRESS', 'RESULT_SUBMITTED'],
   secured: ['SECURED', 'DELIVERED', 'COMPLETED', 'DISPUTED'],
   failed: ['FAILED', 'REFUNDED', 'CANCELLED', 'EXPIRED', 'REJECTED'],
 } as const;
@@ -34,7 +32,6 @@ export default async function MyRequestsPage({
   setRequestLocale(locale);
   const { tab: rawTab } = await searchParams;
   const t = await getTranslations('requests');
-  const tc = await getTranslations('countdown');
   const page = await authedApi<Page<RequestListItem>>(locale, '/account/requests', '/me/requests');
   const counts = Object.fromEntries(
     (Object.keys(TABS) as Tab[]).map((k) => [k, page.data.filter((r) => (TABS[k] as readonly string[]).includes(r.status)).length]),
@@ -65,36 +62,10 @@ export default async function MyRequestsPage({
       {rows.length === 0 ? (
         <EmptyState title={t('emptyTitle')} description={t('emptyBody')} />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid gap-3 sm:gap-4 lg:grid-cols-2">
           {rows.map((r) => (
-            <li
-              key={r.requestNo}
-              className={`relative grid gap-3 rounded-lg border bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_auto] ${
-                r.status === 'NEEDS_CUSTOMER_DECISION' ? 'border-danger' : 'border-line'
-              }`}
-            >
-              <div className="flex min-w-0 flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs text-muted">{r.requestNo}</span>
-                  <RequestStatusBadge status={r.status} />
-                </div>
-                <Link href={`/account/requests/${r.requestNo}`} className="font-semibold after:absolute after:inset-0">
-                  {r.listing?.title ?? r.requestNo}
-                </Link>
-                {r.listing ? (
-                  <p className="text-xs text-muted">{t('onSale', { date: dateTime(r.listing.onSaleAt, locale) })}</p>
-                ) : null}
-              </div>
-              <div className="flex items-center gap-4 sm:flex-col sm:items-end">
-                {r.paidSatang != null ? (
-                  <span className="font-mono text-sm tabular-nums">{t('paid', { amount: money(r.paidSatang) })}</span>
-                ) : null}
-                {r.status === 'NEEDS_CUSTOMER_DECISION' && r.decisionDeadline ? (
-                  <Countdown to={r.decisionDeadline} label={t('decide')} serverNow={now} tone="marquee" />
-                ) : r.status === 'CONFIRMED' || r.status === 'ASSIGNED' ? (
-                  r.listing ? <Countdown to={r.listing.onSaleAt} label={tc('onSaleIn')} serverNow={now} /> : null
-                ) : null}
-              </div>
+            <li key={r.requestNo}>
+              <RequestTicket request={r} locale={locale} now={now} />
             </li>
           ))}
         </ul>

@@ -49,7 +49,7 @@ export function quoteAgentRequest(prefs: PricingPreference[], policy: PricingPol
 }
 
 export interface SettlementInput {
-  /** ยอดที่ลูกค้าจ่ายไว้ใน escrow (ค่าบัตรสูงสุด + ค่าบริการ + ส่วนต่างทางเลือกที่จ่ายเพิ่ม) */
+  /** ยอดที่ลูกค้าจ่ายไว้ใน escrow (ค่าบัตรสูงสุด + ค่าบริการ) */
   paidTicketSatang: Satang;
   paidFeeSatang: Satang;
   /** ราคาจริงต่อใบ × จำนวน + ค่าธรรมเนียมแพลตฟอร์มจริง */

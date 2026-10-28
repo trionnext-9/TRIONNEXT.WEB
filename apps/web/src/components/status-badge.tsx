@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { type PublicListingStatus } from '@/lib/types';
 
 const TONE = {
+  COMING_SOON: 'primary',
   OPEN: 'success',
   NEARLY_FULL: 'warning',
   FULL: 'danger',
@@ -23,7 +24,7 @@ export async function ListingStatusBadge({ status, nearlyFull }: { status: Publi
   );
 }
 
-const REQUEST_TONE: Record<string, 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'marquee'> = {
+export const REQUEST_TONE: Record<string, 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'marquee'> = {
   CONFIRMED: 'primary',
   ASSIGNED: 'primary',
   PENDING_PAYMENT: 'warning',
@@ -31,7 +32,6 @@ const REQUEST_TONE: Record<string, 'neutral' | 'primary' | 'success' | 'warning'
   QUOTED: 'warning',
   IN_PROGRESS: 'marquee',
   RESULT_SUBMITTED: 'marquee',
-  NEEDS_CUSTOMER_DECISION: 'danger',
   SECURED: 'success',
   DELIVERED: 'success',
   COMPLETED: 'success',

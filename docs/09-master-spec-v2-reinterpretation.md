@@ -42,7 +42,7 @@ PDF v2.0 เขียนบางหัวข้อด้วยศัพท์�
 | 2.2 Domain อื่น (Identity, Commerce, Payment, Rental, Resale, Wallet, Marketing, Notification, Admin) | ✅ |
 | 2.3 Out of scope | ✅ และ ➕ เพิ่ม: ขายบัตรเอง, ผังที่นั่ง, ระบบคิว, สแกนเข้างาน, bot กดบัตร (`00-overview.md` §2) |
 | 3.1 Guest "เริ่ม Checkout ได้แต่ต้อง Login" | 🔁 ดูงาน/คำนวณยอดได้ (`POST /agent/quote` Public) สร้างคำขอต้อง Login + ยืนยันเบอร์ |
-| 3.2 Customer "ซื้อ Ticket, ดู E-Ticket" | 🔁 ฝากกดบัตร, ตอบทางเลือก, ยืนยันรับบัตร, ดูบัตรของฉัน |
+| 3.2 Customer "ซื้อ Ticket, ดู E-Ticket" | 🔁 ฝากกดบัตร, ยืนยันรับบัตร, ดูบัตรของฉัน |
 | 3.3 Seller | ✅ + ต้องผ่าน KYC |
 | 3.4–3.5 Admin / Super Admin | ✅ และ ➕ **Agent (ทีมงานกดบัตร)** เป็น role ที่ 6 ใช้ Agent Console (`06` §4) |
 
@@ -59,7 +59,6 @@ Home → Event Listing → Event Detail (รอบ × โซน × ราคา,
 → Request CONFIRMED (เงินเข้า Escrow) → Admin มอบหมายทีมงาน (ASSIGNED)
 → วันเปิดขาย: ทีมงานกดตามลำดับ 1→4 (IN_PROGRESS)
    ├ ได้ข้อใดข้อหนึ่ง → บันทึกผล + หลักฐาน → Supervisor ตรวจ → SECURED → คืนส่วนต่าง → สร้าง Ticket
-   ├ ไม่ได้ทั้ง 4 แต่มีทางเลือก → ลูกค้าตอบใน 15 นาที → รับ (จ่ายเพิ่ม/คืนส่วนต่าง) หรือ ปฏิเสธ (คืนค่าบัตรเต็ม ไม่คืนค่าบริการ)
    └ ไม่ได้เลย → FAILED → คืนค่าบัตรเต็ม ไม่คืนค่าบริการ
 → ส่งมอบ (DELIVERED) → ลูกค้ายืนยัน → COMPLETED → บัตรของฉัน
 ```
@@ -142,7 +141,7 @@ Home → Event Listing → Event Detail (รอบ × โซน × ราคา,
 | 13.1 Payment lifecycle | 🔁 ใช้ชุดของ repo: `PENDING → SUCCEEDED / FAILED / EXPIRED / REQUIRES_ACTION` (ความหมายเดียวกัน) |
 | 13.2 Webhook signature + idempotency | ✅ (`PaymentEvent` unique `provider + providerEventId`) |
 | 13.3 "Payment success แล้วจึง Fulfillment เช่น Issue Ticket" | 🔁 **Fulfillment ของคำขอกดแทน = Request CONFIRMED + เงินเข้า ESCROW** เท่านั้น — *การได้บัตรเกิดวันเปิดขาย ไม่ใช่ตอนจ่าย* (Rental = CONFIRMED, Resale = SOLD) |
-| 14.1–14.3 Order model / status / detail | 🔁 ใช้ชุดของ repo (`05` §4) + ➕ `purpose` (AGENT_REQUEST, AGENT_TOPUP, RENTAL, RENTAL_EXTENSION, RENTAL_DAMAGE, RESALE) และ ➕ **PARTIALLY_REFUNDED ใช้เมื่อคืนส่วนต่างอัตโนมัติ และเมื่อกดไม่สำเร็จ (คืนค่าบัตร ไม่คืนค่าบริการ)** |
+| 14.1–14.3 Order model / status / detail | 🔁 ใช้ชุดของ repo (`05` §4) + ➕ `purpose` (AGENT_REQUEST, RENTAL, RENTAL_EXTENSION, RENTAL_DAMAGE, RESALE) และ ➕ **PARTIALLY_REFUNDED ใช้เมื่อคืนส่วนต่างอัตโนมัติ และเมื่อกดไม่สำเร็จ (คืนค่าบัตร ไม่คืนค่าบริการ)** |
 
 ---
 
@@ -183,11 +182,11 @@ Home → Event Listing → Event Detail (รอบ × โซน × ราคา,
 | หัวข้อ PDF | การตีความ |
 | --- | --- |
 | 24.1 Ledger เป็น SoT | ✅ double-entry (`05` §5) |
-| 24.2 Transaction types (RESALE_EARNING, REFUND, WITHDRAWAL, FEE, ADJUSTMENT, REVERSAL) | 🔁 repo ใช้ **บัญชี** แทน type: ESCROW, USER_AVAILABLE, USER_PENDING, USER_DEPOSIT_HELD, PLATFORM_FEE, PLATFORM_REVENUE, AGENT_TICKET_COST, REFUND_CLEARING, PAYOUT_CLEARING, GATEWAY_CLEARING, PLATFORM_BANK · ➕ เหตุการณ์เฉพาะกดแทน: คืนส่วนต่าง, ต้นทุนบัตรที่บริษัทจ่าย, topup ทางเลือก |
+| 24.2 Transaction types (RESALE_EARNING, REFUND, WITHDRAWAL, FEE, ADJUSTMENT, REVERSAL) | 🔁 repo ใช้ **บัญชี** แทน type: ESCROW, USER_AVAILABLE, USER_PENDING, USER_DEPOSIT_HELD, PLATFORM_FEE, PLATFORM_REVENUE, AGENT_TICKET_COST, REFUND_CLEARING, PAYOUT_CLEARING, GATEWAY_CLEARING, PLATFORM_BANK · ➕ เหตุการณ์เฉพาะกดแทน: คืนส่วนต่าง, ต้นทุนบัตรที่บริษัทจ่าย |
 | 24.3 Pending vs Available | ✅ resale → Pending 24 ชม. · ส่วนต่างจากกดแทน → **Available ทันที** (หรือคืนช่องทางเดิมตาม `refundTo`) |
 | 25 Payout flow + validation | ✅ + ➕ Maker–Checker, batch export CSV, บัญชีใหม่รอ 24 ชม., ขั้นต่ำ 100 บาท |
 | 26.1 Cancellation ≠ Refund | ✅ |
-| 26.2 "ต้องกำหนดว่าส่วนใดคืนได้" | 🔁 กำหนดแล้วใน `05` §1.3: กดไม่สำเร็จ/ปฏิเสธทางเลือก/ไม่ตอบทางเลือก = **คืนค่าบัตรเต็ม ไม่คืนค่าบริการ** (D15) · งานยกเลิกก่อน SECURED = คืนเต็มรวมค่าบริการ · ยกเลิกเองก่อน `requestCloseAt` = คืนเต็มรวมค่าบริการ · หลังจากนั้นยกเลิกไม่ได้ · เช่า 100/50/0% · resale คืนเต็ม + buyerFee |
+| 26.2 "ต้องกำหนดว่าส่วนใดคืนได้" | 🔁 กำหนดแล้วใน `05` §1.3: กดไม่สำเร็จ (ไม่ได้ทั้ง 4 ข้อ — ไม่มีการเสนอทางเลือก, D18) = **คืนค่าบัตรเต็ม ไม่คืนค่าบริการ** (D15) · งานยกเลิกก่อน SECURED = คืนเต็มรวมค่าบริการ · ยกเลิกเองก่อน `requestCloseAt` = คืนเต็มรวมค่าบริการ · หลังจากนั้นยกเลิกไม่ได้ · เช่า 100/50/0% · resale คืนเต็ม + buyerFee |
 | 26.3 Event cancellation batch | 🔁 outbox `listing.cancelled`: คำขอที่ยังไม่ SECURED → คืนเต็มอัตโนมัติ · ที่ SECURED แล้ว → **ติดตามเงินคืนจากผู้จัด** แล้วคืนลูกค้า (ค่าบริการคืนตาม `agent.refundFeeOnEventCancel`) |
 
 ---
@@ -198,7 +197,7 @@ Home → Event Listing → Event Detail (รอบ × โซน × ราคา,
 | --- | --- |
 | 27 Searchable domains "Event, Concert, Resale Ticket, Camera" | 🔁 indexes `event_listings`, `resale_listings`, `rental_products`, `artists` |
 | 28.1 Event-driven notification + 28.3 Delivery record | ✅ |
-| 28.2 Example events: ORDER_PAID, **TICKET_ISSUED**, RESALE_*, PAYOUT_COMPLETED, REFUND_COMPLETED, RENTAL_* | 🔁 TICKET_ISSUED → `agent.secured` + `agent.delivered` · ➕ ของกดแทนที่ PDF ไม่มี: `agent.confirmed`, `agent.onsale_soon`, `agent.otp_needed`, `agent.decision_needed` (ด่วน: Push+LINE+SMS), `agent.failed`, `agent.waitlist_open` (catalog เต็มใน `05` §7) |
+| 28.2 Example events: ORDER_PAID, **TICKET_ISSUED**, RESALE_*, PAYOUT_COMPLETED, REFUND_COMPLETED, RENTAL_* | 🔁 TICKET_ISSUED → `agent.secured` + `agent.delivered` · ➕ ของกดแทนที่ PDF ไม่มี: `agent.confirmed`, `agent.onsale_soon`, `agent.otp_needed` (ด่วน), `agent.failed`, `agent.waitlist_open` (catalog เต็มใน `05` §7) |
 | 29.1 Auth (Email, Google, LINE, reset) | ✅ |
 | 29.2 Identity / Bank verification [DECISION] | 🔁 **ตัดสินแล้ว**: KYC บังคับก่อนเช่าและก่อนฝากขาย/ถอนเงิน · ชื่อบัญชีธนาคารต้องตรง KYC · ยืนยันเบอร์ก่อนสร้างคำขอ |
 | 29.3 Security (rate limit, MFA admin) | ✅ TOTP บังคับทุก admin |
@@ -247,14 +246,14 @@ Home → Event Listing → Event Detail (รอบ × โซน × ราคา,
 
 | หัวข้อ PDF | การตีความ |
 | --- | --- |
-| 44.1 Modules `/seats`, `/tickets` | 🔁 `/seats` ✂️ → **`/agent`** (quote, requests, credential, decision) · `/tickets` = บัตรของฉัน (read-only) · ที่เหลือ ✅ (รายการเต็มใน `04-api-spec.md`) |
+| 44.1 Modules `/seats`, `/tickets` | 🔁 `/seats` ✂️ → **`/agent`** (quote, requests, credential, result) · `/tickets` = บัตรของฉัน (read-only) · ที่เหลือ ✅ (รายการเต็มใน `04-api-spec.md`) |
 | 44.2 API requirements | ✅ |
 | 45 Storage public/private + upload validation | ✅ private: KYC, resale evidence, หลักฐานการกด, ไฟล์บัตร, แชต |
 | 46 Security checklist | ✅ + ➕ **Credential Vault** (key แยก, write-only, reveal ในช่วงเวลา, re-auth TOTP, purge) |
 | 47.1 Idempotent ops "Ticket issuance, Ownership transfer" | 🔁 **Result approval (SECURED), Resale complete/escrow release** + ที่เหลือ ✅ (webhook, wallet credit, refund, payout, notification) · ➕ capacity reservation, decision submit |
 | 47.2 Race conditions "Seat, Resale Listing, Withdrawal, Inventory" | 🔁 **Capacity คำขอ**, Resale listing, Withdrawal, Rental unit |
 | 48 State machine governance + ตัวอย่าง Resale | ✅ หลักการ · ตาราง transition จริงอยู่ `05` (Resale ของ repo มี DELIVERED/DISPUTED เพิ่ม) |
-| 49 Scheduler | ✅ + ➕ jobs เฉพาะกดแทน: `listing-close`, `agent-onsale-reminders`, `agent-decision-timeout`, `credential-purge`, `agent-auto-complete` (`02` §6) |
+| 49 Scheduler | ✅ + ➕ jobs เฉพาะกดแทน: `listing-close`, `agent-onsale-reminders`, `credential-purge`, `agent-auto-complete` (`02` §6) |
 | 50–51 Observability / Performance | ✅ + ➕ metrics `agent_success_ratio`, `agent_time_to_result_seconds`; Agent Console แยก instance วันเปิดขาย |
 
 ---
@@ -265,9 +264,9 @@ Home → Event Listing → Event Detail (รอบ × โซน × ราคา,
 - ผู้ใช้สร้างคำขอเกิน capacity ไม่ได้ (409 `LISTING_FULL`) และสร้างคำขอค้างชำระงานเดียวกันเกิน 1 ไม่ได้
 - Request hold หมดอายุแล้วคืน capacity ภายใน 60 วิ และ waitlist คนแรกได้แจ้งเตือน
 - Payment success สร้าง Order PAID + Request CONFIRMED + ledger GW→ESCROW ครั้งเดียว แม้ webhook ซ้ำ 5 ครั้ง
-- ผลการกดที่ราคาเกินเงื่อนไขของ rank นั้นถูกปฏิเสธ ต้องเป็นทางเลือกที่ลูกค้ายอมรับ
+- ผลการกดที่ราคาเกินเงื่อนไขของ rank นั้นถูกปฏิเสธ (ไม่มีการเสนอทางเลือก — D18)
 - Agent อนุมัติผลของตัวเองไม่ได้; SECURED แล้ว ESCROW ของคำขอ = 0 และคืนส่วนต่างถูกต้อง
-- ลูกค้าไม่ตอบทางเลือกใน 15 นาที → FAILED → คืนค่าบัตรเต็มอัตโนมัติ, ค่าบริการเข้า PLATFORM_FEE (ไม่คืน), ESCROW ของคำขอ = 0
+- ไม่ได้ทั้ง 4 ข้อ → FAILED → คืนค่าบัตรเต็มอัตโนมัติ, ค่าบริการเข้า PLATFORM_FEE (ไม่คืน), ESCROW ของคำขอ = 0
 - Agent ที่ไม่ได้รับมอบหมาย/นอกช่วงเวลา เปิด credential ไม่ได้ และ credential ถูกลบหลังคำขอปิด
 - บัตรเข้าถึงได้ใน "บัตรของฉัน" หลัง DELIVERED; ลูกค้ายืนยัน/auto 72 ชม. → COMPLETED
 
@@ -296,7 +295,7 @@ Home → Event Listing → Event Detail (รอบ × โซน × ราคา,
 | หัวข้อ PDF | การตีความ |
 | --- | --- |
 | 54 Retention | ✅ + PDPA (`06` §7) · credential ลูกค้าเก็บ ≤ 24 ชม. |
-| 55 Configurable settings "Seat hold duration, Resale fee, Payout delay, …" | 🔁 = `agent.paymentHoldMinutes`, `resale.sellerFeePercent`, `resale.releaseHours`, `payout.minSatang`, `rental.lateFeeMultiplier`, … (36 keys ใน `05` §8) · ➕ `agent.feePercent`, `agent.decisionTimeoutMinutes`, `agent.maxRequestsPerAgent` |
+| 55 Configurable settings "Seat hold duration, Resale fee, Payout delay, …" | 🔁 = `agent.paymentHoldMinutes`, `resale.sellerFeePercent`, `resale.releaseHours`, `payout.minSatang`, `rental.lateFeeMultiplier`, … (36 keys ใน `05` §8) · ➕ `agent.feePercent`, `agent.maxRequestsPerAgent` |
 | 56 Open decisions "Ticket ownership transfer and QR regeneration" | 🔁 → **วิธีส่งมอบที่แต่ละแพลตฟอร์มอนุญาต** (Q1b) · ที่เหลือ map กับ Q1–Q14 ใน `08-open-questions.md` (ส่วนใหญ่มีค่าตั้งต้นแล้ว) · ➕ ที่ PDF ไม่มี: Q1f กฎหมายการกดแทน/ใช้บัญชีลูกค้า |
 | 57 Claude Development Protocol | ✅ **นำเข้า CLAUDE.md** (restate + ผลกระทบ 7 ด้าน; เรื่องเงิน/ownership/security ต้องถาม) · ➕ เพิ่ม "Credential/Vault" ใน high-risk list |
 | 58 Definition of Done 14 ข้อ | ✅ รวมกับ `07` §2 |

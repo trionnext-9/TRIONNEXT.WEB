@@ -28,6 +28,7 @@ export async function staffNavGroups(staff: Staff): Promise<SideNavGroup[]> {
         label: m.label,
         external: true,
         badge: limited.has(m.key) ? t('limited') : undefined,
+        countKey: m.key,
       })),
     })),
   ];

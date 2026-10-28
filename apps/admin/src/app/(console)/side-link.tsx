@@ -4,14 +4,21 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode } from 'react';
 
-/** ลิงก์เมนูข้าง — ไฮไลต์หน้าปัจจุบัน; ป้าย "จำกัด" = สิทธิ์แบบจำกัด (หน้าตาเดียวกับเมนูทีมงานบนหน้าเว็บ) */
+import { NavCount } from './nav-counts';
+
+/**
+ * ลิงก์เมนูข้าง — ไฮไลต์หน้าปัจจุบัน; ป้าย "จำกัด" = สิทธิ์แบบจำกัด (หน้าตาเดียวกับเมนูทีมงานบนหน้าเว็บ)
+ * moduleKey = แสดงตัวเลขงานค้างสีแดงของเมนูนั้น (NavCountsProvider)
+ */
 export function SideLink({
   href,
   limited = false,
+  moduleKey,
   children,
 }: {
   href: string;
   limited?: boolean;
+  moduleKey?: string;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -29,14 +36,17 @@ export function SideLink({
       }`}
     >
       {children}
-      {limited ? (
-        <span
-          title="สิทธิ์แบบจำกัด"
-          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${active ? 'bg-white/20' : 'bg-warning-soft text-warning'}`}
-        >
-          จำกัด
-        </span>
-      ) : null}
+      <span className="flex items-center gap-1.5">
+        {moduleKey ? <NavCount moduleKey={moduleKey} active={active} /> : null}
+        {limited ? (
+          <span
+            title="สิทธิ์แบบจำกัด"
+            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${active ? 'bg-white/20' : 'bg-warning-soft text-warning'}`}
+          >
+            จำกัด
+          </span>
+        ) : null}
+      </span>
     </Link>
   );
 }

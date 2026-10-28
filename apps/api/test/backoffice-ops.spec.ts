@@ -64,9 +64,12 @@ describe('Back-office ops: booking requests', () => {
     expect(res.body.requestNo).toBeTruthy();
     expect(res.body.preferences.map((p: { rank: number }) => p.rank)).toEqual([1, 2]);
     expect(res.body.messages.length).toBeGreaterThan(0);
-    expect(res.body.attempts.length).toBeGreaterThan(0);
     expect(res.body.timeline[0].label).toBe('ลูกค้าสร้างคำขอ');
     expect(JSON.stringify(res.body)).not.toMatch(SECRET_FIELDS);
+    // req_decision กำลังกดอยู่ ยังไม่มีผล — ผลการกดดูจากคำขอที่ได้บัตรแล้ว (ไม่มีการเสนอทางเลือก — D18)
+    const secured = await get('admin', 'requests/req_secured').expect(200);
+    expect(secured.body.attempts.length).toBeGreaterThan(0);
+    expect(JSON.stringify(secured.body)).not.toMatch(SECRET_FIELDS);
   });
 
   it('lets ADMIN read any request detail, assigned or not', async () => {

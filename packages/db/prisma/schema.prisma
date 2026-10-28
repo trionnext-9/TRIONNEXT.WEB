@@ -291,6 +291,7 @@ model SourcePlatform {
 
 enum ListingStatus {
   DRAFT
+  COMING_SOON // ประกาศล่วงหน้า "เร็วๆ นี้": ลูกค้าเห็นงาน แต่ยังส่งคำขอไม่ได้จนกว่า Admin เปิดรับ (ผู้ใช้ขอ 2026-10-26)
   OPEN
   FULL
   CLOSED
@@ -377,7 +378,6 @@ enum BookingRequestStatus {
   CANCELLED
   ASSIGNED
   IN_PROGRESS
-  NEEDS_CUSTOMER_DECISION
   RESULT_SUBMITTED
   SECURED
   FAILED
@@ -407,7 +407,6 @@ model BookingRequest {
   queuePosition    Int?                 @map("queue_position") // ลำดับชำระก่อนได้ก่อน
   assignedAgentId  String?              @map("assigned_agent_id")
   bookingAccountId String?              @map("booking_account_id")
-  decisionDeadline DateTime?            @map("decision_deadline") @db.Timestamptz(3)
   securedAt        DateTime?            @map("secured_at") @db.Timestamptz(3)
   deliveredAt      DateTime?            @map("delivered_at") @db.Timestamptz(3)
   completedAt      DateTime?            @map("completed_at") @db.Timestamptz(3)
@@ -456,8 +455,8 @@ model BookingAttempt {
   id                String         @id @default(cuid())
   requestId         String         @map("request_id")
   agentId           String         @map("agent_id")
-  outcome           String // SECURED_RANK | ALTERNATIVE_OFFERED | FAILED
-  matchedRank       Int?           @map("matched_rank") // 1–4 หรือ null (ALTERNATIVE)
+  outcome           String // SECURED_RANK | FAILED (ไม่มีการเสนอทางเลือก — D18)
+  matchedRank       Int?           @map("matched_rank") // 1–4 หรือ null (FAILED)
   showtimeLabel     String?        @map("showtime_label")
   zoneLabel         String?        @map("zone_label")
   seatsInfo         String?        @map("seats_info") // แถว/ที่นั่ง
@@ -466,8 +465,6 @@ model BookingAttempt {
   platformFeeSatang Int?           @map("platform_fee_satang") // รวม จริง
   platformOrderRef  String?        @map("platform_order_ref")
   evidenceKeys      String[]       @default([]) @map("evidence_keys")
-  alternativeDetail Json?          @map("alternative_detail") // ทางเลือกที่เสนอลูกค้า
-  customerDecision  String?        @map("customer_decision") // ACCEPTED | DECLINED | TIMEOUT
   reviewStatus      String         @default("PENDING") @map("review_status") // PENDING | APPROVED | RETURNED
   reviewedById      String?        @map("reviewed_by_id") // ≠ agentId
   reviewNote        String?        @map("review_note")
@@ -571,7 +568,7 @@ model Order {
   idempotencyKey     String?         @map("idempotency_key")
   taxInvoiceInfo     Json?           @map("tax_invoice_info")
   statusBeforeRefund OrderStatus?    @map("status_before_refund") // คืนสถานะเดิมเมื่อคำขอคืนเงินถูกปฏิเสธ
-  purpose            String          @default("PRIMARY") // AGENT_REQUEST | AGENT_TOPUP | RENTAL | RENTAL_EXTENSION | RENTAL_DAMAGE | RESALE
+  purpose            String          @default("PRIMARY") // AGENT_REQUEST | RENTAL | RENTAL_EXTENSION | RENTAL_DAMAGE | RESALE
   bookingRequestId   String?         @map("booking_request_id")
   rentalBookingId    String?         @map("rental_booking_id") // สำหรับ order เสริมของการเช่า (ต่อเวลา/ค่าเสียหาย)
   walletUsedSatang   Int             @default(0) @map("wallet_used_satang")

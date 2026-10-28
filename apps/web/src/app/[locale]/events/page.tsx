@@ -6,11 +6,12 @@ import { Link } from '@/i18n/navigation';
 import { api } from '@/lib/api';
 import { type ListingSummary, type Page } from '@/lib/types';
 
+// ทั้งหมด · เปิดรับ · ใกล้เต็ม · เร็วๆ นี้ · ปิดรับแล้ว — เอา "เต็ม · Waitlist" ออก งานที่เต็มดูได้ใน "ทั้งหมด" (ผู้ใช้ขอ 2026-10-26)
 const FILTERS = [
   ['', 'filterAll'],
   ['open', 'filterOpen'],
   ['nearly_full', 'filterNearlyFull'],
-  ['full', 'filterFull'],
+  ['coming_soon', 'filterComingSoon'],
   ['closed', 'filterClosed'],
 ] as const;
 

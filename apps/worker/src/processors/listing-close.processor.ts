@@ -9,6 +9,7 @@ export const SCHEDULER_QUEUE = 'scheduler';
 
 /**
  * Job `listing-close` (docs/02-architecture.md §6): ทุก 1 นาที ปิดรับคำขอของงานที่ถึง requestCloseAt
+ * รวมงานประกาศล่วงหน้า (COMING_SOON) ที่ยังไม่ได้เปิดรับจนเลยเวลา — เปิดรับทีหลังไม่ได้แล้ว
  * เปลี่ยนสถานะผ่าน state machine + เขียน OutboxEvent ใน transaction เดียวกัน
  */
 @Processor(SCHEDULER_QUEUE)
@@ -22,7 +23,11 @@ export class ListingCloseProcessor extends WorkerHost {
   async process(): Promise<{ closed: number }> {
     const now = this.clock.now();
     const due = await prisma.eventListing.findMany({
-      where: { status: { in: ['OPEN', 'FULL'] }, requestCloseAt: { lte: now }, deletedAt: null },
+      where: {
+        status: { in: ['COMING_SOON', 'OPEN', 'FULL'] },
+        requestCloseAt: { lte: now },
+        deletedAt: null,
+      },
       select: { id: true, status: true, version: true },
     });
     let closed = 0;

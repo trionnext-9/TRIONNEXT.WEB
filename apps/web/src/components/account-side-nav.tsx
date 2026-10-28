@@ -2,10 +2,19 @@
 
 import { Link, usePathname } from '@/i18n/navigation';
 
+import { StaffNavCount } from './staff-nav-counts';
+
 export interface SideNavGroup {
   label: string;
-  /** external: ลิงก์ข้ามแอป (เช่น หลังบ้าน /admin) ใช้ <a> ธรรมดาแทน Link */
-  items: { href: string; label: string; badge?: string; soon?: boolean; external?: boolean }[];
+  /** external: ลิงก์ข้ามแอป (เช่น หลังบ้าน /admin) ใช้ <a> ธรรมดาแทน Link · countKey: เมนูหลังบ้านที่แสดงตัวเลขงานค้างสีแดง */
+  items: {
+    href: string;
+    label: string;
+    badge?: string;
+    soon?: boolean;
+    external?: boolean;
+    countKey?: string;
+  }[];
 }
 
 /** รายการเมนูในแถบ ☰ — ไฮไลต์หน้าปัจจุบัน */
@@ -49,13 +58,16 @@ export function AccountSideNav({
                 }`}
               >
                 {it.label}
-                {it.badge ? (
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${active ? 'bg-white/20' : 'bg-warning-soft text-warning'}`}
-                  >
-                    {it.badge}
-                  </span>
-                ) : null}
+                <span className="flex items-center gap-1.5">
+                  {it.countKey ? <StaffNavCount moduleKey={it.countKey} active={active} /> : null}
+                  {it.badge ? (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${active ? 'bg-white/20' : 'bg-warning-soft text-warning'}`}
+                    >
+                      {it.badge}
+                    </span>
+                  ) : null}
+                </span>
               </Tag>
             );
           })}

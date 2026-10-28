@@ -15,6 +15,8 @@ export async function ListingCard({ listing, now }: { listing: ListingSummary; n
   const tc = await getTranslations('countdown');
   const locale = await getLocale();
   const accepting = listing.status === 'OPEN' || listing.status === 'FULL';
+  // ประกาศล่วงหน้า (เร็วๆ นี้): ยังไม่นับถอยหลังปิดรับ แสดงวันปิดรับคำขอแทน และไม่มีแถบจำนวนคำขอ
+  const comingSoon = listing.status === 'COMING_SOON';
   return (
     <article className="group relative grid grid-cols-[minmax(0,7fr)_minmax(0,10fr)] overflow-hidden rounded-lg border border-line bg-surface transition-shadow hover:shadow-lg focus-within:shadow-lg">
       <Poster
@@ -43,7 +45,9 @@ export async function ListingCard({ listing, now }: { listing: ListingSummary; n
             <Countdown to={listing.requestCloseAt} label={tc('closesIn')} serverNow={now} tone="marquee" />
           ) : (
             <div className="flex flex-col gap-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">{tc('closedAt')}</span>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                {comingSoon ? tc('closesAt') : tc('closedAt')}
+              </span>
               <span className="font-mono text-sm font-semibold">{date(listing.requestCloseAt, locale)}</span>
             </div>
           )}

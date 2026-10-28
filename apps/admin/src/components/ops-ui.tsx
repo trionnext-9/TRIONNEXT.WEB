@@ -11,6 +11,10 @@ import { dateTime, money } from '@/lib/format';
 
 type Label = { label: string; tone: PillTone };
 
+/**
+ * ชื่อสถานะคำขอฝากกด (หลังบ้าน) — ใช้ทั้งป้ายในตารางและตัวกรองสถานะ ลำดับ = ลำดับของ state machine (docs/05 §1.7)
+ * ผู้ใช้ให้กลับเป็นชื่อเดิม เปลี่ยนเฉพาะ CONFIRMED เป็น "ชำระแล้ว (รอมอบหมาย)" (2026-10-28)
+ */
 export const REQUEST_STATUS: Record<string, Label> = {
   DRAFT: { label: 'ร่าง', tone: 'neutral' },
   QUOTE_PENDING: { label: 'รอเสนอราคา', tone: 'warning' },
@@ -18,11 +22,10 @@ export const REQUEST_STATUS: Record<string, Label> = {
   REJECTED: { label: 'รับคำขอไม่ได้', tone: 'danger' },
   PENDING_PAYMENT: { label: 'รอชำระเงิน', tone: 'warning' },
   EXPIRED: { label: 'หมดเวลาชำระ', tone: 'neutral' },
-  CONFIRMED: { label: 'ชำระแล้ว · รอมอบหมาย', tone: 'warning' },
+  CONFIRMED: { label: 'ชำระแล้ว (รอมอบหมาย)', tone: 'warning' },
   CANCELLED: { label: 'ยกเลิก', tone: 'neutral' },
   ASSIGNED: { label: 'มอบหมายแล้ว', tone: 'primary' },
   IN_PROGRESS: { label: 'กำลังกด', tone: 'primary' },
-  NEEDS_CUSTOMER_DECISION: { label: 'รอลูกค้าตัดสินใจ', tone: 'warning' },
   RESULT_SUBMITTED: { label: 'รอตรวจผล', tone: 'warning' },
   SECURED: { label: 'ได้บัตรแล้ว', tone: 'success' },
   FAILED: { label: 'กดไม่สำเร็จ', tone: 'danger' },
@@ -34,6 +37,7 @@ export const REQUEST_STATUS: Record<string, Label> = {
 
 export const LISTING_STATUS: Record<string, Label> = {
   DRAFT: { label: 'ร่าง', tone: 'neutral' },
+  COMING_SOON: { label: 'เร็วๆ นี้ (ประกาศล่วงหน้า)', tone: 'navy' },
   OPEN: { label: 'เปิดรับคำขอ', tone: 'success' },
   FULL: { label: 'เต็ม (Waitlist)', tone: 'warning' },
   CLOSED: { label: 'ปิดรับแล้ว', tone: 'primary' },
@@ -57,7 +61,6 @@ export const REVIEW_STATUS: Record<string, Label> = {
 
 export const OUTCOME: Record<string, Label> = {
   SECURED_RANK: { label: 'ได้ตามเงื่อนไข', tone: 'success' },
-  ALTERNATIVE_OFFERED: { label: 'เสนอทางเลือก', tone: 'warning' },
   FAILED: { label: 'ไม่สำเร็จ', tone: 'danger' },
 };
 

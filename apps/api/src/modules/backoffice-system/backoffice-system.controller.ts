@@ -110,12 +110,6 @@ const NOTIFICATION_CATALOG: { key: string; sample: string; channels: string; cat
       category: 'TRANSACTIONAL',
     },
     {
-      key: 'agent.decision_needed',
-      sample: 'กดตามเงื่อนไข 1–4 ไม่ได้ มีทางเลือก {{option}} — ตอบภายใน {{minutes}} นาที',
-      channels: 'Push, LINE, SMS (ด่วน)',
-      category: 'TRANSACTIONAL',
-    },
-    {
       key: 'agent.secured',
       sample: 'กดบัตรได้แล้ว! เงื่อนไขที่ {{rank}} · คืนส่วนต่าง {{refund}}',
       channels: 'ทุกช่องทาง',
@@ -259,10 +253,6 @@ const SETTING_INFO: Record<string, { desc: string; default: unknown }> = {
   'agent.paymentHoldMinutes': { desc: 'เวลาชำระเงินหลังได้ใบเสนอราคา (นาที)', default: 30 },
   'agent.assignLeadHours': { desc: 'มอบหมาย Agent ล่วงหน้าก่อนเปิดขาย (ชม.)', default: 2 },
   'agent.maxRequestsPerAgent': { desc: 'จำนวนคำขอสูงสุดต่อ Agent ต่อรอบเปิดขาย', default: 3 },
-  'agent.decisionTimeoutMinutes': {
-    desc: 'เวลาให้ลูกค้าตอบทางเลือกเมื่อกดตามเงื่อนไขไม่ได้ (นาที)',
-    default: 15,
-  },
   'agent.autoCompleteHours': {
     desc: 'ปิดงานอัตโนมัติหลังส่งมอบ ถ้าลูกค้าไม่กดยืนยัน (ชม.)',
     default: 72,

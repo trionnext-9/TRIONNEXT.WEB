@@ -54,6 +54,8 @@ export default async function EventDetailPage({ params }: { params: Promise<{ lo
   const tc = await getTranslations('countdown');
   const tl = await getTranslations('listing');
   const accepting = l.status === 'OPEN';
+  // ประกาศล่วงหน้า (เร็วๆ นี้): เห็นรอบ/โซน/วันเปิดขายได้ แต่ปุ่มฝากกดยังกดไม่ได้ (ผู้ใช้ขอ 2026-10-26)
+  const comingSoon = l.status === 'COMING_SOON';
 
   // ข้อมูลงาน: วันที่แสดง · สถานที่แสดง · วันเปิดจำหน่าย · ราคาบัตร (ผู้ใช้ขอ 2026-10-14)
   const starts = l.showtimes.map((s) => s.startsAt).sort();
@@ -108,7 +110,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ lo
               Asia/Bangkok (`dateTime` ใน lib/format) ทั้งปิดรับคำขอและผู้จัดเปิดขาย (ผู้ใช้ขอ 2026-10-16) */}
           <div className="grid gap-4 rounded-lg border border-line bg-surface p-4 grid-cols-2">
             <div className="flex flex-col gap-1">
-              <span className={INFO_LABEL}>{accepting ? tc('closesAt') : tc('closedAt')}</span>
+              <span className={INFO_LABEL}>{accepting || comingSoon ? tc('closesAt') : tc('closedAt')}</span>
               <span className="font-mono text-sm font-semibold">{dateTime(l.requestCloseAt, locale)}</span>
             </div>
             <div className="flex flex-col gap-1">
@@ -121,6 +123,15 @@ export default async function EventDetailPage({ params }: { params: Promise<{ lo
           {accepting ? (
             <div className={INFO_INSET}>
               <RequestCta slug={l.slug} />
+            </div>
+          ) : comingSoon ? (
+            <div className={`flex flex-col gap-2 ${INFO_INSET}`}>
+              <Button size="lg" variant="secondary" disabled className="w-full" aria-describedby="coming-soon-note">
+                {t('ctaComingSoon')}
+              </Button>
+              <p id="coming-soon-note" className="text-center text-sm text-muted">
+                {t('comingSoonNote')}
+              </p>
             </div>
           ) : l.status === 'FULL' ? (
             <div className={`flex flex-col gap-2 ${INFO_INSET}`}>

@@ -8,7 +8,6 @@ export const DEFAULT_SETTINGS = {
   'agent.paymentHoldMinutes': 30,
   'agent.assignLeadHours': 2,
   'agent.maxRequestsPerAgent': 3,
-  'agent.decisionTimeoutMinutes': 15,
   'agent.autoCompleteHours': 72,
   'agent.credentialRevealBeforeMinutes': 120,
   'agent.credentialRetentionHours': 24,

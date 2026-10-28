@@ -8,7 +8,7 @@
 | S1 Identity | 02, 03 | Register/Login, Google, LINE, OTP, Profile, Address, KYC upload; Admin login + TOTP + RBAC + Audit log + System settings | สมัคร 3 วิธี, admin เห็น audit log |
 | S2 Catalog | 04, 05 | Source platforms, Event listings (รอบ/โซน/ราคา/capacity), Home, Banner, Content, Search (Meilisearch) | admin ลงงาน → แสดงหน้าแรก → ค้นหาเจอ |
 | S3 Agent request + Payment | 06, 07 | สร้างคำขอ + เงื่อนไข 1–4 + quote, Custom request, Credential vault, Cart, Checkout, Coupon, Payment (mock + gateway sandbox), Webhook, Ledger + Escrow | ฝากกดบัตรแล้วจ่าย PromptPay sandbox → CONFIRMED |
-| S4 Agent operations | 08, 09, 10 | On-sale planner, Agent console, บันทึกผล + review, ทางเลือก + decision, คืนส่วนต่าง / คืนค่าบัตรเมื่อไม่สำเร็จ (ไม่คืนค่าบริการ), Delivery, My tickets, Refund, Notifications 4 ช่องทาง + realtime | ซ้อมวันเปิดขายจำลอง 30 คำขอ × 3 ทีมงาน ครบทุกผลลัพธ์ |
+| S4 Agent operations | 08, 09, 10 | On-sale planner, Agent console, บันทึกผล + review, คืนส่วนต่าง / คืนค่าบัตรเมื่อไม่สำเร็จ (ไม่คืนค่าบริการ), Delivery, My tickets, Refund, Notifications 4 ช่องทาง + realtime | ซ้อมวันเปิดขายจำลอง 30 คำขอ × 3 ทีมงาน ครบทุกผลลัพธ์ |
 | S5 Rental | 11 | Product/Unit, availability, booking, deposit, handover/return/inspection, late fee | เช่า→รับ→คืน→คืนมัดจำ ครบรอบ |
 | S6 Resale + Wallet | 12, 13 | Wallet/Ledger เต็ม, Bank account, Payout batch, Resale (Verified + ซื้อเอง), Escrow, Dispute | ฝากขาย→ขาย→ถอนเงินได้ |
 | S7 Admin & PWA | 14 | Dashboard, Reports, Reconciliation, Adjustments, PWA + Web push, SEO, polish | Finance ปิดยอดรายวันได้ |

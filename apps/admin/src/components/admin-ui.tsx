@@ -49,13 +49,12 @@ export function ModuleHeader({ ctx, actions }: { ctx: ModuleContext; actions?: R
         <span className="text-xs font-semibold text-muted">{ctx.module.group}</span>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{ctx.module.label}</h1>
         <p className="text-sm text-muted">{ctx.module.desc}</p>
-        <span
-          className={`mt-1 w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-            ctx.level === 'full' ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'
-          }`}
-        >
-          {ctx.level === 'full' ? 'สิทธิ์เต็ม' : `สิทธิ์จำกัด: ${ctx.notes.join(' · ')}`}
-        </span>
+        {/* ป้ายสีเขียว "สิทธิ์เต็ม" เอาออกทุกเมนู (ผู้ใช้ขอ 2026-10-28) — เหลือเฉพาะป้ายสิทธิ์จำกัด ซึ่งบอกขอบเขตที่ทำได้ */}
+        {ctx.level === 'full' ? null : (
+          <span className="mt-1 w-fit rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">
+            สิทธิ์จำกัด: {ctx.notes.join(' · ')}
+          </span>
+        )}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}
     </header>

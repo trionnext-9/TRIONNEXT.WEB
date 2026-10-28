@@ -1,9 +1,17 @@
-import { Controller, Get, Inject, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { BookingRequestStatus, ListingStatus, type Prisma, TicketStatus } from '@trionnext/db';
-import { type Clock, ErrorCode } from '@trionnext/shared';
+import {
+  BookingRequestStatus,
+  ListingStatus,
+  type Prisma,
+  TicketStatus,
+  withTransaction,
+} from '@trionnext/db';
+import { assertTransition, type Clock, ErrorCode, eventListingMachine } from '@trionnext/shared';
+import { type Request } from 'express';
 
 import { ApiException } from '../../common/api-exception';
+import { AuditService } from '../../common/audit';
 import {
   AdminAuthGuard,
   type AuthAdmin,
@@ -24,7 +32,6 @@ const iso = (d: Date | null | undefined) => d?.toISOString() ?? null;
 const WORKING: BookingRequestStatus[] = [
   'ASSIGNED',
   'IN_PROGRESS',
-  'NEEDS_CUSTOMER_DECISION',
   'RESULT_SUBMITTED',
 ];
 /** คำขอที่ชำระแล้วและยังต้องกดในวันเปิดขาย (ใช้ใน planner) */
@@ -70,7 +77,8 @@ const customTitle = (info: Prisma.JsonValue | null): string | null =>
     : null;
 
 /**
- * หลังบ้าน (อ่านอย่างเดียว): งานกดบัตร (คำขอ, planner, console, ตรวจผล, บัญชีที่ใช้กด, ส่งมอบ, บัตร, งาน, แพลตฟอร์ม)
+ * หลังบ้าน: งานกดบัตร (คำขอ, planner, console, ตรวจผล, บัญชีที่ใช้กด, ส่งมอบ, บัตร, งาน, แพลตฟอร์ม) — อ่านอย่างเดียว
+ * ยกเว้นเปลี่ยนสถานะงาน: ประกาศล่วงหน้า / เปิดรับฝากกด (ลง Audit log) — แก้ไขงาน/capacity/ยกเลิก อยู่ใน Prompt 04
  * ทุก endpoint ต้องมี @RequirePermission(...) — guard ตรวจสิทธิ์จาก DB ทุก request; ขอบเขตแบบจำกัด (เช่น Agent เห็นเฉพาะงานที่ได้รับมอบหมาย) กรองใน query
  * ห้ามคืน credential/secret ใดๆ (loginEnc, secretEnc ของ BookingAccount / CustomerCredential) — select เฉพาะ field ที่แสดงได้เสมอ
  */
@@ -82,6 +90,7 @@ export class BackofficeOpsController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
+    private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -230,7 +239,6 @@ export class BackofficeOpsController {
         refundTo: true,
         attendeeNames: true,
         queuePosition: true,
-        decisionDeadline: true,
         securedAt: true,
         deliveredAt: true,
         completedAt: true,
@@ -281,8 +289,6 @@ export class BackofficeOpsController {
             platformFeeSatang: true,
             platformOrderRef: true,
             evidenceKeys: true,
-            alternativeDetail: true,
-            customerDecision: true,
             reviewStatus: true,
             reviewedById: true,
             reviewNote: true,
@@ -332,9 +338,7 @@ export class BackofficeOpsController {
       const outcome =
         a.outcome === 'SECURED_RANK'
           ? `กดได้ตามเงื่อนไขที่ ${a.matchedRank ?? '–'}`
-          : a.outcome === 'ALTERNATIVE_OFFERED'
-            ? 'เสนอทางเลือกให้ลูกค้า'
-            : 'กดไม่สำเร็จ';
+          : 'กดไม่สำเร็จ';
       timeline.push({
         at: a.createdAt.toISOString(),
         label: `${names.get(a.agentId) ?? 'ทีมงาน'} บันทึกผล: ${outcome}`,
@@ -376,7 +380,6 @@ export class BackofficeOpsController {
       refundTo: r.refundTo,
       attendeeCount: r.attendeeNames.length,
       queuePosition: r.queuePosition,
-      decisionDeadline: iso(r.decisionDeadline),
       securedAt: iso(r.securedAt),
       deliveredAt: iso(r.deliveredAt),
       completedAt: iso(r.completedAt),
@@ -436,8 +439,6 @@ export class BackofficeOpsController {
         platformFeeSatang: a.platformFeeSatang,
         platformOrderRef: a.platformOrderRef,
         evidenceCount: a.evidenceKeys.length,
-        alternativeDetail: a.alternativeDetail,
-        customerDecision: a.customerDecision,
         reviewStatus: a.reviewStatus,
         reviewerName: a.reviewedById ? (names.get(a.reviewedById) ?? null) : null,
         reviewNote: a.reviewNote,
@@ -599,7 +600,6 @@ export class BackofficeOpsController {
           maxTicketSatang: true,
           queuePosition: true,
           attendeeNames: true,
-          decisionDeadline: true,
           customEventInfo: true,
           user: { select: { displayName: true } },
           assignedAgent: { select: { id: true, name: true } },
@@ -680,7 +680,6 @@ export class BackofficeOpsController {
         maxTicketSatang: r.maxTicketSatang,
         queuePosition: r.queuePosition,
         attendeeCount: r.attendeeNames.length,
-        decisionDeadline: iso(r.decisionDeadline),
         agent: r.assignedAgent,
         bookingAccount: r.bookingAccount?.label ?? null,
         credential: r.credential
@@ -710,7 +709,6 @@ export class BackofficeOpsController {
       stats: {
         working: WORKING.reduce((a, s) => a + (counts[s] ?? 0), 0),
         assigned: counts.ASSIGNED ?? 0,
-        needsDecision: counts.NEEDS_CUSTOMER_DECISION ?? 0,
         resultSubmitted: counts.RESULT_SUBMITTED ?? 0,
         total: byStatus.reduce((a, s) => a + s._count._all, 0),
       },
@@ -742,7 +740,6 @@ export class BackofficeOpsController {
           platformFeeSatang: true,
           platformOrderRef: true,
           evidenceKeys: true,
-          customerDecision: true,
           reviewStatus: true,
           reviewedById: true,
           reviewNote: true,
@@ -810,7 +807,6 @@ export class BackofficeOpsController {
               ? a.ticketPriceSatang <= pref.maxPricePerTicketSatang
               : null,
           evidenceCount: a.evidenceKeys.length,
-          customerDecision: a.customerDecision,
           reviewStatus: a.reviewStatus,
           reviewer: a.reviewedById ? (names.get(a.reviewedById) ?? null) : null,
           reviewNote: a.reviewNote,
@@ -1210,6 +1206,56 @@ export class BackofficeOpsController {
         ],
       })),
     };
+  }
+
+  /** ประกาศล่วงหน้า "เร็วๆ นี้" (DRAFT → COMING_SOON): ลูกค้าเห็นงาน แต่ยังส่งคำขอไม่ได้ (ผู้ใช้ขอ 2026-10-26) */
+  @Post('events/:id/announce')
+  @RequireModule('events')
+  @RequirePermission('listings')
+  announceEvent(@CurrentAdmin() admin: AuthAdmin, @Param('id') id: string, @Req() req: Request) {
+    return this.changeListingStatus(admin, req, id, 'COMING_SOON', 'listing.announce');
+  }
+
+  /** เปิดรับฝากกด (DRAFT / COMING_SOON → OPEN) */
+  @Post('events/:id/open')
+  @RequireModule('events')
+  @RequirePermission('listings')
+  openEvent(@CurrentAdmin() admin: AuthAdmin, @Param('id') id: string, @Req() req: Request) {
+    return this.changeListingStatus(admin, req, id, 'OPEN', 'listing.open');
+  }
+
+  private async changeListingStatus(
+    admin: AuthAdmin,
+    req: Request,
+    id: string,
+    to: 'COMING_SOON' | 'OPEN',
+    action: string,
+  ) {
+    requireAccess(admin, 'listings', { deny: ['VIEW_ONLY', 'READ_ONLY'] });
+    await withTransaction(async (tx) => {
+      const l = await tx.eventListing.findFirst({
+        where: { id, deletedAt: null },
+        select: { id: true, status: true, version: true, requestCloseAt: true },
+      });
+      if (!l) throw new ApiException(ErrorCode.NOT_FOUND);
+      assertTransition(eventListingMachine, l.status, to);
+      // เลยเวลาปิดรับคำขอแล้ว ประกาศ/เปิดรับไม่ได้ — worker listing-close จะปิดงานเอง
+      if (l.requestCloseAt <= this.clock.now()) throw new ApiException(ErrorCode.REQUESTS_CLOSED);
+      // optimistic lock กันชนกับ worker ที่ปิดงาน หรือ admin อีกคนที่กดพร้อมกัน
+      const res = await tx.eventListing.updateMany({
+        where: { id: l.id, version: l.version, status: l.status },
+        data: { status: to, version: { increment: 1 } },
+      });
+      if (res.count === 0) throw new ApiException(ErrorCode.INVALID_STATE_TRANSITION);
+      await this.audit.record(tx, admin, req, {
+        action,
+        entityType: 'EventListing',
+        entityId: l.id,
+        before: { status: l.status },
+        after: { status: to },
+      });
+    });
+    return this.event(id);
   }
 
   // ───────── แพลตฟอร์มต้นทาง ─────────

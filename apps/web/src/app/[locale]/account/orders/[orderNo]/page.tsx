@@ -41,8 +41,13 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ lo
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <Link href="/account/orders" className="text-sm text-muted hover:text-ink">
-          ← {tc('back')}
+        {/* ปุ่มย้อนกลับสีน้ำเงิน เว้นห่างจากข้อมูลคำขอ (ผู้ใช้ขอ 2026-10-28) — สูง 44px ตามขนาดปุ่มขั้นต่ำ */}
+        <Link
+          href="/account/orders"
+          className="mb-2 inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          <span aria-hidden>←</span>
+          {tc('back')}
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-md border border-dashed border-line px-2 py-1 font-mono text-sm">{o.orderNo}</span>

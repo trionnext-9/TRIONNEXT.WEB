@@ -11,6 +11,7 @@ import { Providers } from '@/components/providers';
 import { HeaderGate } from '@/components/header-gate';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { StaffNavCountsRoot } from '@/components/staff-nav-counts-root';
 import { StaffSidebar } from '@/components/staff-sidebar';
 import { routing } from '@/i18n/routing';
 import { STAFF_NAV_KEY } from '@/lib/staff-nav-state';
@@ -73,22 +74,24 @@ export default async function LocaleLayout({
         <NextIntlClientProvider>
           <Providers>
             {/* ทีมงาน: แถบเมนูหลังบ้านค้างทางซ้าย (จอ ≥1280px) — ลูกค้า/ผู้ชมทั่วไปไม่มีแถบ คอลัมน์ขวาเต็มจอเหมือนเดิม */}
-            <div className="flex">
-              <HeaderGate>
-                <StaffSidebar />
-              </HeaderGate>
-              <div className="min-w-0 flex-1">
+            <StaffNavCountsRoot>
+              <div className="flex">
                 <HeaderGate>
-                  <SiteHeader />
+                  <StaffSidebar />
                 </HeaderGate>
-                <main id="main" className="mx-auto flex max-w-6xl flex-col gap-16 px-4 pt-8">
-                  {children}
-                </main>
-                <HeaderGate>
-                  <SiteFooter />
-                </HeaderGate>
+                <div className="min-w-0 flex-1">
+                  <HeaderGate>
+                    <SiteHeader />
+                  </HeaderGate>
+                  <main id="main" className="mx-auto flex max-w-6xl flex-col gap-16 px-4 pt-8">
+                    {children}
+                  </main>
+                  <HeaderGate>
+                    <SiteFooter />
+                  </HeaderGate>
+                </div>
               </div>
-            </div>
+            </StaffNavCountsRoot>
           </Providers>
         </NextIntlClientProvider>
       </body>

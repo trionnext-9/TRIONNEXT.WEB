@@ -212,7 +212,7 @@ interface ListingSeed {
   showStarts: [Date, Date];
   capacity: number;
   confirmedCount: number;
-  status: 'OPEN' | 'FULL' | 'CLOSED';
+  status: 'COMING_SOON' | 'OPEN' | 'FULL' | 'CLOSED';
   zones: { name: string; face: number; fee: number; seated: boolean }[];
   limit: number;
 }
@@ -317,6 +317,33 @@ const LISTINGS: ListingSeed[] = [
       { name: 'Front Stage', face: 5200, fee: 30, seated: false },
       { name: 'Seat Gold', face: 3500, fee: 30, seated: true },
       { name: 'Seat Silver', face: 2000, fee: 30, seated: true },
+    ],
+  },
+  {
+    // ประกาศล่วงหน้า "เร็วๆ นี้" — เห็นงานได้แต่ยังส่งคำขอไม่ได้จนกว่า Admin กดเปิดรับ (ผู้ใช้ขอ 2026-10-26)
+    id: 'lst_stella',
+    slug: 'stella-parade-bangkok-2027',
+    title: 'STELLA PARADE World Tour 2027 in Bangkok',
+    titleEn: 'STELLA PARADE World Tour 2027 in Bangkok',
+    eventType: 'CONCERT',
+    artists: ['STELLA PARADE'],
+    venueName: 'ราชมังคลากีฬาสถาน',
+    province: 'กรุงเทพมหานคร',
+    description:
+      'คอนเสิร์ตสเตเดียมครั้งแรกในไทยของ STELLA PARADE เปิดขายบน TicketHub งานนี้ประกาศล่วงหน้า ทีมงานจะเปิดรับฝากกดเร็วๆ นี้ ดูรอบและโซนได้ก่อนที่หน้านี้',
+    platformId: 'plt_tickethub',
+    allowedMethods: ['COMPANY_ACCOUNT'],
+    onSaleAt: bkk(20, 10),
+    requestCloseAt: bkk(19, 10),
+    showStarts: [bkk(80, 19), bkk(81, 19)],
+    capacity: 120,
+    confirmedCount: 0,
+    status: 'COMING_SOON',
+    limit: 4,
+    zones: [
+      { name: 'Platinum Standing', face: 7500, fee: 35, seated: false },
+      { name: 'Gold Seat', face: 4800, fee: 35, seated: true },
+      { name: 'Silver Seat', face: 2900, fee: 35, seated: true },
     ],
   },
 ];
@@ -433,11 +460,12 @@ const REQUESTS: RequestSeed[] = [
     ],
   },
   {
+    // id เดิมจากสมัยที่มีการเสนอทางเลือก (ตัดออกแล้ว — D18) คงไว้ให้ seed ซ้ำบน DB เดิมได้
     id: 'req_decision',
     seq: 3,
     userId: 'usr_mintra',
     listingId: 'lst_orbit',
-    status: 'NEEDS_CUSTOMER_DECISION',
+    status: 'IN_PROGRESS',
     bookingMethod: 'COMPANY_ACCOUNT',
     deliveryMethod: 'TRANSFER',
     queuePosition: 18,
@@ -519,7 +547,7 @@ async function seedRequests() {
     const created = at(-r.createdAgo);
     const listing = LISTINGS.find((l) => l.id === r.listingId);
     if (!listing) throw new Error('listing missing');
-    const afterOnSale = ['NEEDS_CUSTOMER_DECISION', 'SECURED', 'DELIVERED', 'FAILED'].includes(String(r.status));
+    const afterOnSale = ['SECURED', 'DELIVERED', 'FAILED'].includes(String(r.status));
 
     await up(prisma.bookingRequest, r.id, {
       requestNo: formatDocumentNo('BOOKING_REQUEST', created, r.seq),
@@ -537,7 +565,6 @@ async function seedRequests() {
       queuePosition: r.queuePosition,
       assignedAgentId: r.status === 'CONFIRMED' ? null : 'adm_admin',
       bookingAccountId: r.bookingMethod === 'COMPANY_ACCOUNT' && r.status !== 'CONFIRMED' ? 'bka_hub_1' : null,
-      decisionDeadline: r.status === 'NEEDS_CUSTOMER_DECISION' ? at(12 * 60_000) : null,
       securedAt: ['SECURED', 'DELIVERED'].includes(String(r.status)) ? at(-2 * DAY + HOUR) : null,
       deliveredAt: r.status === 'DELIVERED' ? at(-DAY) : null,
       createdAt: created,
@@ -598,27 +625,9 @@ async function seedAttempt(r: RequestSeed, showtime: number, listing: ListingSee
       outcome: 'FAILED',
       reviewStatus: 'APPROVED',
       reviewedById: 'adm_super', // Maker–Checker: คนตรวจ ≠ ทีมงานที่กด (adm_admin)
-      reviewNote: 'บัตรโซน Front Stage หมดภายใน 2 นาที ไม่มีทางเลือกที่ตรงจำนวน 4 ใบติดกัน',
+      reviewNote: 'บัตรโซน Front Stage หมดภายใน 2 นาที ไม่ได้ตามเงื่อนไขข้อใดเลย (ต้องการ 4 ใบติดกัน)',
       createdAt: new Date(onSale.getTime() + 6 * 60_000),
       reviewedAt: new Date(onSale.getTime() + 20 * 60_000),
-    });
-    return;
-  }
-  if (r.status === 'NEEDS_CUSTOMER_DECISION') {
-    await up(prisma.bookingAttempt, id, {
-      requestId: r.id,
-      agentId: 'adm_admin',
-      outcome: 'ALTERNATIVE_OFFERED',
-      alternativeDetail: {
-        showtimeLabel: 'รอบ 1',
-        zoneLabel: 'Seat Gold',
-        quantity: 2,
-        ticketPriceSatang: baht(3500),
-        platformFeeSatang: baht(60),
-        note: 'Front Stage ทั้ง 2 รอบหมด เหลือ Seat Gold แถว K ติดกัน 2 ที่',
-      },
-      reviewStatus: 'PENDING',
-      createdAt: at(-3 * 60_000),
     });
     return;
   }
@@ -665,7 +674,7 @@ async function seedMessages() {
     requestId: 'req_decision',
     senderType: 'ADMIN',
     senderId: 'adm_admin',
-    body: 'Front Stage ทั้ง 2 รอบหมดแล้วครับ ตอนนี้มี Seat Gold แถว K ติดกัน 2 ที่ ถ้าสนใจกดยอมรับในหน้าตอบทางเลือกได้เลย ระบบจะคืนส่วนต่างให้อัตโนมัติ',
+    body: 'เริ่มกดรอบ 1 โซน Front Stage ให้แล้วครับ ถ้าแพลตฟอร์มขอ OTP จะทักในแชตนี้ทันที',
     createdAt: at(-3 * 60_000),
   });
 }
@@ -848,7 +857,7 @@ async function seedMarketing() {
 
   const faqs = [
     ['agent', 'how-agent-works', 'บริการกดบัตรแทนทำงานอย่างไร', 'คุณเลือกงานและเรียงเงื่อนไข 1–4 ตามลำดับที่ต้องการ จ่ายยอดของเงื่อนไขที่แพงที่สุดพร้อมค่าบริการล่วงหน้า วันเปิดขายทีมงานกดให้ตามลำดับ ได้ข้อไหนก่อนถือว่าสำเร็จ แล้วระบบคืนส่วนต่างให้อัตโนมัติ'],
-    ['agent', 'agent-failed-refund', 'ถ้ากดไม่สำเร็จจะได้เงินคืนเท่าไร', 'คืนค่าบัตรเต็มจำนวน แต่ไม่คืนค่าบริการ ใช้กับทุกกรณีที่จบที่ "ไม่สำเร็จ" ได้แก่ บัตรหมด ปฏิเสธทางเลือก หรือไม่ตอบทางเลือกภายใน 15 นาที'],
+    ['agent', 'agent-failed-refund', 'ถ้ากดไม่สำเร็จจะได้เงินคืนเท่าไร', 'คืนค่าบัตรเต็มจำนวน แต่ไม่คืนค่าบริการ ใช้เมื่อทีมงานกดไม่ได้ตามเงื่อนไขข้อใดเลยใน 4 ข้อที่คุณเรียงไว้ เช่น บัตรหมด หรือราคาเกินที่ตั้งไว้ ระบบคืนเงินให้อัตโนมัติ'],
     ['agent', 'agent-cancel', 'ยกเลิกคำขอได้ไหม', 'ยกเลิกได้ก่อนเวลาปิดรับคำขอ (24 ชม. ก่อนเปิดขาย) และได้เงินคืนเต็มจำนวนรวมค่าบริการ หลังจากนั้นยกเลิกไม่ได้เพราะทีมงานเตรียมบัญชีแล้ว'],
     ['agent', 'credential-vault', 'ทำไมบางงานต้องให้รหัสบัญชีของฉัน', 'บางแพลตฟอร์มผูกบัตรกับบัญชีผู้ซื้อ เราเก็บรหัสแบบเข้ารหัสใน Credential Vault ทีมงานที่ได้รับมอบหมายเปิดดูได้เฉพาะช่วงเวลากด และระบบลบทิ้งอัตโนมัติหลังจบงาน แนะนำให้เปลี่ยนรหัสหลังเสร็จ'],
     ['rental', 'rental-deposit', 'มัดจำเช่ากล้องคืนเมื่อไร', 'คืนหลังตรวจสภาพเสร็จภายใน 3 วันทำการ เลือกได้ว่าจะรับเข้า Wallet ทันทีหรือคืนช่องทางเดิม'],

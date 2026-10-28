@@ -10,6 +10,8 @@ export interface DropdownOption {
   label: React.ReactNode;
   /** ข้อความล้วนสำหรับพิมพ์ค้นหา (typeahead) — ต้องใส่เมื่อ label ไม่ใช่ string */
   textValue?: string;
+  /** ข้อความรองชิดขวาในรายการ (เช่น จำนวน) — ไม่แสดงในช่องที่เลือก */
+  hint?: React.ReactNode;
   disabled?: boolean;
 }
 
@@ -167,6 +169,9 @@ export const Dropdown = React.forwardRef<HTMLButtonElement, DropdownProps>(
                     className="relative flex min-h-11 cursor-pointer select-none items-center rounded-md py-2 pl-3 pr-9 text-sm outline-none transition-colors data-[disabled]:pointer-events-none data-[highlighted]:bg-primary-soft data-[state=checked]:font-semibold data-[highlighted]:text-primary data-[state=checked]:text-primary data-[disabled]:opacity-50"
                   >
                     <SelectPrimitive.ItemText>{o.label}</SelectPrimitive.ItemText>
+                    {o.hint != null ? (
+                      <span className="ml-auto pl-4 font-normal tabular-nums text-muted">{o.hint}</span>
+                    ) : null}
                     <SelectPrimitive.ItemIndicator className="absolute right-3 inline-flex">
                       <svg
                         aria-hidden

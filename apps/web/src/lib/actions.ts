@@ -91,3 +91,17 @@ export async function logout() {
   jar.delete(ADMIN_SESSION_COOKIE);
   redirect({ href: '/login', locale: await getLocale() });
 }
+
+/**
+ * จำนวนงานค้างต่อเมนูหลังบ้าน สำหรับแถบเมนูทีมงานบนหน้าเว็บ (ตัวเลขสีแดง — ผู้ใช้ขอ 2026-10-28)
+ * อ่าน cookie หลังบ้าน (โดเมนเดียวกัน) · ไม่มีหรือหมดอายุ = null (ไม่แสดงตัวเลข)
+ */
+export async function fetchStaffNavCounts(): Promise<Record<string, number> | null> {
+  const token = (await cookies()).get(ADMIN_SESSION_COOKIE)?.value;
+  if (!token) return null;
+  try {
+    return (await api<{ counts: Record<string, number> }>('/admin/nav-counts', { token })).counts;
+  } catch {
+    return null;
+  }
+}

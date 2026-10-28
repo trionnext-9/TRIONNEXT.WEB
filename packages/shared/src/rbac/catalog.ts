@@ -56,7 +56,7 @@ export const MODULES: AdminModule[] = [
   {
     key: 'requests',
     label: 'คำขอฝากกด',
-    desc: 'ทุกคำขอ + filter สถานะ/งาน, เสนอราคาคำขอ Custom, แชตกับลูกค้า, timeline',
+    desc: 'ทุกคำขอ + กรองสถานะ/ค้นหา, เสนอราคาคำขอ Custom, แชตกับลูกค้า, timeline',
     group: 'งานกดบัตร',
     perms: ['requests'],
     prompt: '06, 08',

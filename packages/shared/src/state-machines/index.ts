@@ -6,7 +6,7 @@ function machine<S extends string>(name: string, table: { readonly [K in S]: rea
   return { name, table } as const;
 }
 
-// §1.7 Booking Request
+// §1.7 Booking Request — ไม่ได้ทั้ง 4 ข้อ = FAILED ทันที ไม่มีการเสนอทางเลือก (D18, ผู้ใช้ขอ 2026-10-28)
 export const bookingRequestMachine = machine('BookingRequest', {
   DRAFT: ['QUOTE_PENDING', 'PENDING_PAYMENT'],
   QUOTE_PENDING: ['QUOTED', 'REJECTED'],
@@ -17,8 +17,7 @@ export const bookingRequestMachine = machine('BookingRequest', {
   CONFIRMED: ['CANCELLED', 'ASSIGNED'],
   CANCELLED: ['REFUNDED'],
   ASSIGNED: ['IN_PROGRESS'],
-  IN_PROGRESS: ['RESULT_SUBMITTED', 'NEEDS_CUSTOMER_DECISION', 'FAILED'],
-  NEEDS_CUSTOMER_DECISION: ['IN_PROGRESS', 'FAILED'],
+  IN_PROGRESS: ['RESULT_SUBMITTED', 'FAILED'],
   RESULT_SUBMITTED: ['SECURED', 'IN_PROGRESS'],
   SECURED: ['DELIVERED', 'DISPUTED'],
   FAILED: ['REFUNDED'],
@@ -28,9 +27,10 @@ export const bookingRequestMachine = machine('BookingRequest', {
   REFUNDED: [],
 });
 
-// §4 Event Listing
+// §4 Event Listing — COMING_SOON = ประกาศล่วงหน้า "เร็วๆ นี้" ยังรับคำขอไม่ได้ (ผู้ใช้ขอ 2026-10-26)
 export const eventListingMachine = machine('EventListing', {
-  DRAFT: ['OPEN', 'CANCELLED'],
+  DRAFT: ['COMING_SOON', 'OPEN', 'CANCELLED'],
+  COMING_SOON: ['OPEN', 'CLOSED', 'CANCELLED'],
   OPEN: ['FULL', 'CLOSED', 'CANCELLED'],
   FULL: ['OPEN', 'CLOSED', 'CANCELLED'],
   CLOSED: ['ENDED', 'CANCELLED'],

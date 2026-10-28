@@ -28,7 +28,6 @@ export const ORDER_TYPE: Record<string, string> = {
 
 export const ORDER_PURPOSE: Record<string, string> = {
   AGENT_REQUEST: 'ค่าบัตรสูงสุด + ค่าบริการ',
-  AGENT_TOPUP: 'จ่ายส่วนต่างทางเลือก',
   RENTAL: 'ค่าเช่า + มัดจำ',
   RENTAL_EXTENSION: 'ต่อเวลาเช่า',
   RENTAL_DAMAGE: 'ค่าเสียหาย',
@@ -85,7 +84,6 @@ export const BOOKING_STATUS: StatusMap = {
   CANCELLED: { label: 'ยกเลิก', tone: 'neutral' },
   ASSIGNED: { label: 'มอบหมายแล้ว', tone: 'primary' },
   IN_PROGRESS: { label: 'กำลังกด', tone: 'primary' },
-  NEEDS_CUSTOMER_DECISION: { label: 'รอลูกค้าตัดสินใจ', tone: 'warning' },
   RESULT_SUBMITTED: { label: 'รอตรวจผล', tone: 'warning' },
   SECURED: { label: 'ได้บัตร', tone: 'success' },
   FAILED: { label: 'กดไม่สำเร็จ', tone: 'danger' },

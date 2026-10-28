@@ -84,10 +84,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     [t('step4Title'), t('step4Body')],
   ];
 
-  // แผงเริ่มต้น: จำนวนงานที่เปิดรับตอนนี้ (นับเฉพาะเมื่อได้รายการครบหน้าเดียว) + ชื่อศิลปินไว้ค้นหาเร็ว
-  const openCount = allEvents.nextCursor
-    ? 0
-    : allEvents.data.filter((l) => l.status === 'OPEN').length;
+  // แผงเริ่มต้น: ชื่อศิลปินไว้ค้นหาเร็ว (ป้ายสีเขียว "เปิดรับฝากกดอยู่ N งาน" เอาออกแล้ว — ผู้ใช้ขอ 2026-10-28)
   const popular = [...new Set(allEvents.data.map((l) => l.artists[0] ?? l.title))].slice(0, 5);
 
   const shortcuts = [
@@ -129,26 +126,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       {/* 1. แผงเริ่มต้น: ค้นหาแบบ command bar + ทางลัด 4 บริการ — สิ่งที่ผู้ใช้ทำบ่อยที่สุดอยู่บนสุด
           วางบนพื้นหน้าเว็บตรงๆ ไม่มีกรอบ/เงา/พื้นการ์ดครอบ (ผู้ใช้ขอ 2026-10-19) */}
       <section aria-labelledby="dock-title" className="flex flex-col gap-5 sm:gap-6">
-        <div className="flex flex-col gap-2">
-          {openCount > 0 ? (
-            <Link
-              href="/events?status=open"
-              className="flex w-fit items-center gap-2 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success hover:underline"
-            >
-              <span aria-hidden className="relative flex size-2">
-                <span className="absolute inline-flex size-full rounded-full bg-success opacity-75 motion-safe:animate-ping" />
-                <span className="relative inline-flex size-2 rounded-full bg-success" />
-              </span>
-              {t('dockLive', { n: openCount })}
-            </Link>
-          ) : null}
-          <h2
-            id="dock-title"
-            className="font-display text-2xl font-bold tracking-tight sm:text-3xl"
-          >
-            {t('dockTitle')}
-          </h2>
-        </div>
+        <h2 id="dock-title" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+          {t('dockTitle')}
+        </h2>
 
         {/* command bar: ไอคอน + ช่องค้นหา + ปุ่มอยู่ในแคปซูลเดียว */}
         <div className="flex flex-col gap-3">

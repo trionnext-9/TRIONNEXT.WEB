@@ -19,7 +19,7 @@
 1. ปิดรับคำขอตาม `requestCloseAt` และมอบหมายครบทุกคำขอก่อนเปิดขาย 2 ชม. (Dashboard แจ้งคำขอที่ยังไม่มอบหมาย)
 2. ตรวจความพร้อม: credential ของคำขอ `CUSTOMER_ACCOUNT` ครบ, บัญชีบริษัทเข้าสู่ระบบได้, ทีมงาน online
 3. Agent Console ต้องใช้งานได้แม้ระบบหลักหนัก — แยก instance/route หลังบ้านจาก traffic ลูกค้า, สถานะเปลี่ยนผ่าน SSE
-4. ช่องทางด่วนหาลูกค้า: LINE + Push + SMS สำหรับ `agent.otp_needed` และ `agent.decision_needed`
+4. ช่องทางด่วนหาลูกค้า: LINE + Push + SMS สำหรับ `agent.otp_needed`
 5. Deploy freeze ช่วงเปิดขาย; ปิด job หนัก (reindex, report)
 6. War-room: จำนวนคำขอตามสถานะ, เวลาเฉลี่ยต่อคำขอ, อัตราสำเร็จ, คำขอรอตัดสินใจ, คำขอรอตรวจผล
 
@@ -47,7 +47,7 @@
 | Source platforms / Event listings | ✓ |
 | Booking requests view / message / quote | ✓ / ✓ / ✓ |
 | On-sale planner (assign) | ✓ (มอบหมายให้ ADMIN คนใดก็ได้) |
-| Agent console (เริ่มงาน, เปิด credential, บันทึกผล, เสนอทางเลือก) | ✓ (เฉพาะคำขอที่ได้รับมอบหมาย) |
+| Agent console (เริ่มงาน, เปิด credential, บันทึกผล) | ✓ (เฉพาะคำขอที่ได้รับมอบหมาย) |
 | Result review (checker) | ✓ (ห้ามตรวจงานที่ตัวเองกด) |
 | Booking accounts (secret) | สร้าง/แก้ (อ่าน secret ไม่ได้ — ใช้ผ่าน console ตามงานที่ได้รับ) |
 | Deliveries / Tickets | ✓ |

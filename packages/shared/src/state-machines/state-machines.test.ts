@@ -53,10 +53,19 @@ describe('state machines', () => {
     expect(canTransition(bookingRequestMachine, 'IN_PROGRESS', 'CANCELLED')).toBe(false);
     // Supervisor ตีกลับได้
     expect(canTransition(bookingRequestMachine, 'RESULT_SUBMITTED', 'IN_PROGRESS')).toBe(true);
+    // ไม่ได้ทั้ง 4 ข้อ → FAILED ทันที ไม่มีขั้นรอลูกค้าตอบทางเลือก (D18)
+    expect(bookingRequestMachine.table.IN_PROGRESS).toEqual(['RESULT_SUBMITTED', 'FAILED']);
+    expect(Object.keys(bookingRequestMachine.table)).not.toContain('NEEDS_CUSTOMER_DECISION');
   });
 
   it('listing, order and resale business cases', () => {
     expect(canTransition(eventListingMachine, 'ENDED', 'OPEN')).toBe(false);
+    // ประกาศล่วงหน้าแล้วเปิดรับได้ แต่เต็มก่อนเปิดรับไม่ได้ และย้อนกลับเป็นร่างไม่ได้
+    expect(canTransition(eventListingMachine, 'DRAFT', 'COMING_SOON')).toBe(true);
+    expect(canTransition(eventListingMachine, 'COMING_SOON', 'OPEN')).toBe(true);
+    expect(canTransition(eventListingMachine, 'COMING_SOON', 'FULL')).toBe(false);
+    expect(canTransition(eventListingMachine, 'COMING_SOON', 'DRAFT')).toBe(false);
+    expect(canTransition(eventListingMachine, 'OPEN', 'COMING_SOON')).toBe(false);
     expect(canTransition(orderMachine, 'EXPIRED', 'PAID')).toBe(true); // webhook มาช้า
     expect(canTransition(resaleMachine, 'COMPLETED', 'REFUNDED')).toBe(false);
   });

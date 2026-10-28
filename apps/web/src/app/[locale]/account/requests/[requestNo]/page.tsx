@@ -2,8 +2,6 @@ import { Badge } from '@trionnext/ui';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
-import { ComingSoonAction } from '@/components/coming-soon';
-import { Countdown } from '@/components/countdown';
 import { RequestStatusBadge } from '@/components/status-badge';
 import { Link } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api';
@@ -15,7 +13,6 @@ const STEP_OF: Record<string, number> = {
   CONFIRMED: 0,
   ASSIGNED: 1,
   IN_PROGRESS: 2,
-  NEEDS_CUSTOMER_DECISION: 2,
   RESULT_SUBMITTED: 2,
   FAILED: 2,
   SECURED: 3,
@@ -30,7 +27,6 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
   const t = await getTranslations('request');
   const tts = await getTranslations('ticketStatus');
   const tc = await getTranslations('common');
-  const tr = await getTranslations('requests');
   let r: RequestDetail;
   try {
     r = await authedApi<RequestDetail>(locale, `/account/requests/${requestNo}`, `/me/requests/${encodeURIComponent(requestNo)}`);
@@ -38,20 +34,21 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
     if (err instanceof ApiError && err.status === 404) notFound();
     throw err;
   }
-  const now = Date.now();
   const failed = r.status === 'FAILED' || r.settlement?.kind === 'FAILED';
   const current = STEP_OF[r.status] ?? (failed ? 2 : 0);
   const steps = [t('stepConfirmed'), t('stepAssigned'), t('stepOnSale'), failed ? t('stepFailed') : t('stepSecured'), t('stepDelivered'), t('stepCompleted')];
   const visibleSteps = failed ? steps.slice(0, 4) : steps;
-  const alt = r.alternative as
-    | { showtimeLabel?: string; zoneLabel?: string; quantity?: number; ticketPriceSatang?: number; platformFeeSatang?: number; note?: string }
-    | null;
 
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <Link href="/account/requests" className="text-sm text-muted hover:text-ink">
-          ← {tc('back')}
+        {/* ปุ่มย้อนกลับสีน้ำเงิน เว้นห่างจากข้อมูลคำขอ (ผู้ใช้ขอ 2026-10-28) — สูง 44px ตามขนาดปุ่มขั้นต่ำ */}
+        <Link
+          href="/account/requests"
+          className="mb-2 inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          <span aria-hidden>←</span>
+          {tc('back')}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <span className="rounded-md border border-dashed border-line px-2 py-1 font-mono text-sm">{r.requestNo}</span>
@@ -67,36 +64,6 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
           </p>
         ) : null}
       </header>
-
-      {r.status === 'NEEDS_CUSTOMER_DECISION' && alt ? (
-        <section aria-labelledby="decision" className="flex flex-col gap-4 rounded-lg border-2 border-danger bg-danger-soft p-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex max-w-[60ch] flex-col gap-1">
-              <h2 id="decision" className="font-display text-xl font-bold">
-                {t('decisionTitle')}
-              </h2>
-              <p className="text-sm">{t('decisionBody')}</p>
-            </div>
-            {r.decisionDeadline ? <Countdown to={r.decisionDeadline} label={tr('decide')} serverNow={now} tone="marquee" /> : null}
-          </div>
-          <div className="rounded-md bg-surface p-4 text-sm">
-            <p className="font-semibold">
-              {alt.showtimeLabel} · {alt.zoneLabel} · {tc('tickets', { count: alt.quantity ?? 0 })}
-            </p>
-            {alt.ticketPriceSatang != null ? (
-              <p className="font-mono">
-                {money(alt.ticketPriceSatang)}
-                {tc('perTicket')}
-              </p>
-            ) : null}
-            {alt.note ? <p className="mt-2 text-muted">{alt.note}</p> : null}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <ComingSoonAction label={t('accept')} note={tc('comingSoon')} />
-            <ComingSoonAction label={t('decline')} note={tc('comingSoon')} />
-          </div>
-        </section>
-      ) : null}
 
       <section aria-labelledby="timeline" className="flex flex-col gap-3">
         <h2 id="timeline" className="font-display text-xl font-bold">

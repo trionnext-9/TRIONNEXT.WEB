@@ -5,36 +5,25 @@ import { useEffect, useState } from 'react';
 const KEY = 'tn-admin-nav';
 
 /**
- * ปุ่ม ☰ เปิด-ปิดแถบเมนูข้างของหลังบ้าน — จอใหญ่เปิดไว้เป็นค่าเริ่มต้น, มือถือปิดไว้
- * จำสถานะไว้ในเครื่อง (localStorage) ใช้ data attribute บน <html> + CSS ใน globals.css
+ * ปุ่ม ☰ ปิด-เปิดแถบเมนูที่ค้างทางซ้าย (จอ ≥1280px) — หน้าตา/พฤติกรรมเดียวกับ StaffSidebarToggle ของหน้าเว็บ
+ * จำสถานะใน localStorage key เดียวกับหน้าเว็บ (โดเมนเดียวกัน) ผ่าน data-admin-nav บน <html> + CSS ใน globals.css
  */
 export function SidebarToggle({ label }: { label: string }) {
   const [open, setOpen] = useState(true);
 
-  const isVisible = () => {
-    const aside = document.getElementById('admin-sidebar');
-    return !!aside && getComputedStyle(aside).display !== 'none';
-  };
-
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(KEY);
-      if (saved === 'open' || saved === 'closed') document.documentElement.dataset.adminNav = saved;
-    } catch {
-      // ไม่มี localStorage (โหมดส่วนตัว ฯลฯ) ใช้ค่าเริ่มต้น
-    }
-    setOpen(isVisible());
+    setOpen(document.documentElement.dataset.adminNav !== 'closed');
   }, []);
 
   const toggle = () => {
-    const next = isVisible() ? 'closed' : 'open';
+    const next = open ? 'closed' : 'open';
     document.documentElement.dataset.adminNav = next;
     try {
       localStorage.setItem(KEY, next);
     } catch {
-      // ไม่เป็นไร
+      // ไม่มี localStorage (โหมดส่วนตัว ฯลฯ) — ปิด/เปิดได้เฉพาะหน้านี้
     }
-    setOpen(next === 'open');
+    setOpen(!open);
   };
 
   return (
@@ -44,7 +33,7 @@ export function SidebarToggle({ label }: { label: string }) {
       aria-controls="admin-sidebar"
       aria-expanded={open}
       aria-label={label}
-      className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-primary"
+      className="-ml-2 hidden size-11 shrink-0 place-items-center rounded-full hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary xl:grid"
     >
       <svg
         aria-hidden

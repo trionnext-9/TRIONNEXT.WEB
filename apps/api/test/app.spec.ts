@@ -134,6 +134,11 @@ describe('API', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
     expect(mine.body.data.length).toBeGreaterThan(0);
+    // การ์ดตั๋วใช้วันแสดง (รอบแรกสุดในเงื่อนไข) — seed ทุกคำขอเลือกรอบไว้
+    for (const r of mine.body.data as { showAt: string | null; listing: { artist: string | null } | null }[]) {
+      expect(r.showAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+      expect(r.listing?.artist).toBeTruthy();
+    }
     // คำขอของ mintra ต้องเปิดไม่ได้ (IDOR)
     const all = await request(app.getHttpServer())
       .post('/v1/dev/login')

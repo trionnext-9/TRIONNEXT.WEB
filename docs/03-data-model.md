@@ -340,6 +340,7 @@ model SourcePlatform {
 
 enum ListingStatus {
   DRAFT
+  COMING_SOON // ประกาศล่วงหน้า "เร็วๆ นี้" — เห็นงานได้ แต่ยังส่งคำขอไม่ได้ (D17)
   OPEN
   FULL
   CLOSED
@@ -426,7 +427,6 @@ enum BookingRequestStatus {
   CANCELLED
   ASSIGNED
   IN_PROGRESS
-  NEEDS_CUSTOMER_DECISION
   RESULT_SUBMITTED
   SECURED
   FAILED
@@ -456,7 +456,6 @@ model BookingRequest {
   queuePosition      Int?                            // ลำดับชำระก่อนได้ก่อน
   assignedAgentId    String?
   bookingAccountId   String?
-  decisionDeadline   DateTime? @db.Timestamptz(3)
   securedAt          DateTime? @db.Timestamptz(3)
   deliveredAt        DateTime? @db.Timestamptz(3)
   completedAt        DateTime? @db.Timestamptz(3)
@@ -505,8 +504,8 @@ model BookingAttempt {
   id                  String   @id @default(cuid())
   requestId           String
   agentId             String
-  outcome             String                         // SECURED_RANK | ALTERNATIVE_OFFERED | FAILED
-  matchedRank         Int?                           // 1–4 หรือ null (ALTERNATIVE)
+  outcome             String                         // SECURED_RANK | FAILED (ไม่มีการเสนอทางเลือก — D18)
+  matchedRank         Int?                           // 1–4 หรือ null (FAILED)
   showtimeLabel       String?
   zoneLabel           String?
   seatsInfo           String?                        // แถว/ที่นั่ง
@@ -515,8 +514,6 @@ model BookingAttempt {
   platformFeeSatang   Int?                           // รวม จริง
   platformOrderRef    String?
   evidenceKeys        String[] @default([])
-  alternativeDetail   Json?                          // ทางเลือกที่เสนอลูกค้า
-  customerDecision    String?                        // ACCEPTED | DECLINED | TIMEOUT
   reviewStatus        String   @default("PENDING")   // PENDING | APPROVED | RETURNED
   reviewedById        String?                        // ≠ agentId
   reviewNote          String?
@@ -619,7 +616,7 @@ model Order {
   idempotencyKey   String?
   taxInvoiceInfo   Json?
   statusBeforeRefund OrderStatus?                   // คืนสถานะเดิมเมื่อคำขอคืนเงินถูกปฏิเสธ
-  purpose          String      @default("PRIMARY")  // AGENT_REQUEST | AGENT_TOPUP | RENTAL | RENTAL_EXTENSION | RENTAL_DAMAGE | RESALE
+  purpose          String      @default("PRIMARY")  // AGENT_REQUEST | RENTAL | RENTAL_EXTENSION | RENTAL_DAMAGE | RESALE
   bookingRequestId String?
   rentalBookingId  String?                           // สำหรับ order เสริมของการเช่า (ต่อเวลา/ค่าเสียหาย)
   walletUsedSatang Int         @default(0)

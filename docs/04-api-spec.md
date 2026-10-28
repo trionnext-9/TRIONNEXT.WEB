@@ -36,10 +36,10 @@ Cursor-based: `?limit=20&cursor=<opaque>` → `{ "data": [...], "nextCursor": ".
 | --- | --- |
 | 400 | `VALIDATION_FAILED`, `COUPON_INVALID`, `PRICE_ABOVE_CAP`, `PRICE_BELOW_MIN`, `PREFERENCE_INVALID` |
 | 401 | `UNAUTHENTICATED`, `TOKEN_EXPIRED` |
-| 403 | `FORBIDDEN`, `PHONE_NOT_VERIFIED`, `KYC_REQUIRED`, `REQUESTS_CLOSED`, `CREDENTIAL_WINDOW_CLOSED` |
+| 403 | `FORBIDDEN`, `PHONE_NOT_VERIFIED`, `KYC_REQUIRED`, `REQUESTS_CLOSED`, `REQUESTS_NOT_OPEN` (งานประกาศล่วงหน้า ยังไม่เปิดรับ), `CREDENTIAL_WINDOW_CLOSED` |
 | 404 | `NOT_FOUND` |
 | 409 | `LISTING_FULL`, `REQUEST_LIMIT_REACHED`, `UNIT_NOT_AVAILABLE`, `LISTING_NOT_AVAILABLE`, `INVALID_STATE_TRANSITION`, `IDEMPOTENCY_CONFLICT` |
-| 410 | `HOLD_EXPIRED`, `DECISION_EXPIRED` |
+| 410 | `HOLD_EXPIRED` |
 | 422 | `PAYMENT_DECLINED`, `INSUFFICIENT_BALANCE` |
 | 429 | `RATE_LIMITED` (มี `Retry-After`) |
 
@@ -84,7 +84,7 @@ Cursor-based: `?limit=20&cursor=<opaque>` → `{ "data": [...], "nextCursor": ".
 | Method | Path | Guard | หมายเหตุ |
 | --- | --- | --- | --- |
 | GET | `/home` | Public | รวม banners, openForRequests, upcomingOnSale, resaleHighlights, featuredRentals, promotions (cache 60s) |
-| GET | `/events` | Public | EventListing ที่เปิดแสดง; filter: eventType, province, onSaleFrom/To, showFrom/To, priceMin/Max, status, sort |
+| GET | `/events` | Public | EventListing ที่เปิดแสดง (`COMING_SOON`, `OPEN`, `FULL`, `CLOSED`); filter: eventType, province, onSaleFrom/To, showFrom/To, priceMin/Max, status (`open` รวมใกล้เต็ม · `nearly_full` · `coming_soon` · `full` · `closed`), sort |
 | GET | `/events/:slug` | Public | รายละเอียด + showtimes + zones (ราคาหน้าบัตร) + platform + วิธีกด/ส่งมอบ + ค่าบริการ % + `remainingCapacity` |
 | GET | `/branches` | Public | สาขารับ-คืนอุปกรณ์เช่า |
 | GET | `/promotions` | Public | |
@@ -108,9 +108,8 @@ Cursor-based: `?limit=20&cursor=<opaque>` → `{ "data": [...], "nextCursor": ".
 | POST | `/agent/requests/:id/accept-quote` 🔁 | owner | QUOTED → PENDING_PAYMENT + Order |
 | PUT | `/agent/requests/:id/credential` | owner | `{ login, secret, consentVersion }` → เก็บใน Vault (เขียนได้อย่างเดียว อ่านกลับไม่ได้) |
 | DELETE | `/agent/requests/:id/credential` | owner | ลบทันที |
-| GET | `/me/requests`, `/me/requests/:requestNo` | owner | timeline, ผลการกด, หลักฐาน (signed URL), ยอดคืน |
+| GET | `/me/requests`, `/me/requests/:requestNo` | owner | รายการ: `showAt` (วันแสดง: รอบของบัตรที่ได้ → รอบแรกสุดในเงื่อนไข → รอบแรกของงาน), `listing.artist` · รายละเอียด: timeline, ผลการกด, หลักฐาน (signed URL), ยอดคืน |
 | GET/POST | `/me/requests/:requestNo/messages` | owner | แชตกับทีมงาน (ส่ง OTP ของแพลตฟอร์ม, แนบรูป) |
-| POST | `/me/requests/:requestNo/decision` 🔁 | owner | `{ accept: boolean }` ภายใน `decisionDeadline`; ถ้ายอมรับและต้องจ่ายเพิ่ม → Order `AGENT_TOPUP` |
 | POST | `/me/requests/:requestNo/cancel` 🔁 | owner | ก่อน `requestCloseAt` เท่านั้น → คืนเต็มรวมค่าบริการ |
 | POST | `/me/requests/:requestNo/confirm-received` | owner | DELIVERED → COMPLETED |
 | POST | `/me/requests/:requestNo/dispute` 🔁 | owner | เปิด dispute + หลักฐาน |
@@ -185,13 +184,14 @@ Cursor-based: `?limit=20&cursor=<opaque>` → `{ "data": [...], "nextCursor": ".
 | --- | --- | --- |
 | Auth | `POST /auth/login`, `POST /auth/totp/setup`, `POST /auth/totp/verify`, `POST /auth/logout` | all |
 | Dashboard | `GET /dashboard/summary?date=` | all (ตามสิทธิ์) |
+| ตัวเลขงานค้างบนแถบเมนู | `GET /admin/nav-counts` → `{ counts: { <moduleKey>: n } }` เฉพาะเมนูที่ทีมเห็น: `requests` (QUOTE_PENDING + CONFIRMED), `agent-console` (ASSIGNED + IN_PROGRESS; สิทธิ์จำกัด = เฉพาะที่ได้รับมอบหมาย), `result-review` (ผลรอตรวจ), `deliveries` (SECURED), `kyc` (PENDING), `rental-bookings` (RETURNED + OVERDUE), `resale-review` (PENDING_REVIEW), `disputes` (OPEN + UNDER_REVIEW), `refunds` / `payouts` / `adjustments` (REQUESTED) | all (ตามทีม) |
 | Users | `GET /users`, `GET /users/:id`, `POST /users/:id/suspend`, `/unsuspend` | SUPER, OPS, SUPPORT |
 | KYC | `GET /kyc?status=PENDING`, `GET /kyc/:id` (signed URLs), `POST /kyc/:id/approve`, `/reject` | OPS |
 | Platforms | CRUD `/platforms` | OPS |
-| Event listings | CRUD `/events`, `/events/:id/showtimes`, `/events/:id/zones`, `POST /events/:id/open`, `/close`, `/cancel`, `PATCH /events/:id/capacity` | OPS, CONTENT (ไม่รวม capacity/cancel) |
+| Event listings | CRUD `/events`, `/events/:id/showtimes`, `/events/:id/zones`, `POST /events/:id/announce` (DRAFT → COMING_SOON) 🔁, `POST /events/:id/open` (DRAFT / COMING_SOON → OPEN) 🔁, `/close`, `/cancel`, `PATCH /events/:id/capacity` | OPS, CONTENT (ไม่รวม capacity/cancel) |
 | Requests | `GET /requests?listingId=&status=&agentId=`, `GET /requests/:id`, `POST /requests/:id/quote` `{ listing/zones/fee }`, `/reject`, `GET/POST /requests/:id/messages` | OPS, SUPPORT |
 | On-sale planner | `GET /onsale?from=&to=`, `GET /onsale/:listingId/plan` (แนะนำการกระจายงาน), `POST /requests/assign` 🔁 `{ assignments: [{ requestId, agentId, bookingAccountId? }] }` | OPS |
-| Agent console | `GET /agent/my-requests?listingId=`, `POST /agent/requests/:id/start`, `POST /agent/requests/:id/credential/reveal` (เฉพาะ agent ที่ได้รับมอบหมาย + ในช่วงเวลา; ลง audit; คืนค่า 1 ครั้ง ไม่ cache), `POST /agent/requests/:id/result` 🔁 `{ outcome, matchedRank?, zone, seats, quantity, ticketPriceSatang, platformFeeSatang, platformOrderRef, evidenceKeys[] }`, `POST /agent/requests/:id/alternative` 🔁 `{ detail, priceSatang }` → แจ้งลูกค้า + เริ่ม countdown | AGENT |
+| Agent console | `GET /agent/my-requests?listingId=`, `POST /agent/requests/:id/start`, `POST /agent/requests/:id/credential/reveal` (เฉพาะ agent ที่ได้รับมอบหมาย + ในช่วงเวลา; ลง audit; คืนค่า 1 ครั้ง ไม่ cache), `POST /agent/requests/:id/result` 🔁 `{ outcome, matchedRank?, zone, seats, quantity, ticketPriceSatang, platformFeeSatang, platformOrderRef, evidenceKeys[] }` — `outcome` = `SECURED_RANK` \| `FAILED` (ไม่มีการเสนอทางเลือก — D18) | AGENT |
 | Result review | `GET /requests/review`, `POST /attempts/:id/approve` 🔁 (checker ≠ agent → SECURED + ledger + คืนส่วนต่าง), `/return` | OPS |
 | Booking accounts | CRUD `/booking-accounts` (secret เขียนได้อย่างเดียว) | OPS (สร้าง), SUPER_ADMIN |
 | Deliveries | `GET /deliveries?status=`, `POST /tickets/:id/deliver` `{ method, ref, fileKey? }` | OPS, AGENT |
@@ -229,8 +229,7 @@ Cursor-based: `?limit=20&cursor=<opaque>` → `{ "data": [...], "nextCursor": ".
 8. วันเปิดขาย: agent /start → IN_PROGRESS → (reveal credential) → กดบนแพลตฟอร์ม
    a) ได้เงื่อนไขข้อ n: POST /agent/requests/:id/result → RESULT_SUBMITTED
       → OPS POST /attempts/:id/approve → SECURED → ledger: ESCROW→AGENT_TICKET_COST/PLATFORM_FEE/คืนส่วนต่าง
-   b) ไม่ได้ทั้ง 4 ข้อ: POST /alternative → NEEDS_CUSTOMER_DECISION → ลูกค้า POST /decision (≤ 15 นาที)
-      → ยอมรับ: กลับไป a) · ปฏิเสธ/หมดเวลา: FAILED → คืนค่าบัตรเต็ม (ไม่คืนค่าบริการ) → REFUNDED
+   b) ไม่ได้ทั้ง 4 ข้อ: POST /agent/requests/:id/result {outcome:"FAILED"} → FAILED → คืนค่าบัตรเต็ม (ไม่คืนค่าบริการ) → REFUNDED
 9. POST /tickets/:id/deliver → DELIVERED → ลูกค้า confirm-received → COMPLETED (หรือ auto 72 ชม.)
 ```
 

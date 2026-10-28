@@ -43,6 +43,21 @@ export function dayMonth(iso: string, locale: string) {
   return { day, month, weekday };
 }
 
+/** ปีตามปฏิทินของภาษา เฉพาะตัวเลข (ไทย = 2569 ไม่มีคำว่า "พ.ศ.") */
+export function year(iso: string, locale: string) {
+  return (
+    new Intl.DateTimeFormat(tag(locale), { timeZone: tz, year: 'numeric' })
+      .formatToParts(new Date(iso))
+      .find((p) => p.type === 'year')?.value ?? ''
+  );
+}
+
+/** จำนวนวันตามปฏิทินเวลาไทยจาก now ถึง iso (วันนี้ = 0, ผ่านไปแล้ว = ติดลบ) */
+export function daysUntil(iso: string, now: number) {
+  const day = (ms: number) => Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(ms)));
+  return Math.round((day(new Date(iso).getTime()) - day(now)) / 86_400_000);
+}
+
 export function time(iso: string, locale: string) {
   return new Intl.DateTimeFormat(tag(locale), { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 }

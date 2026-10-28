@@ -40,7 +40,6 @@ interface ReviewRow {
   actualTotalSatang: number | null;
   withinMax: boolean | null;
   evidenceCount: number;
-  customerDecision: string | null;
   reviewStatus: string;
   reviewer: string | null;
   reviewNote: string | null;
@@ -53,12 +52,6 @@ interface ReviewRes {
   stats: { pending: number; approved: number; returned: number; total: number };
   data: ReviewRow[];
 }
-
-const DECISION: Record<string, string> = {
-  ACCEPTED: 'ลูกค้ายอมรับ',
-  DECLINED: 'ลูกค้าปฏิเสธ',
-  TIMEOUT: 'ลูกค้าไม่ตอบ',
-};
 
 export default async function ResultReviewPage({
   searchParams,
@@ -95,19 +88,10 @@ export default async function ResultReviewPage({
       render: (a) => (
         <span className="flex flex-col items-start gap-1">
           <StatusPill map={OUTCOME} value={a.outcome} />
-          <span className="text-xs">
-            {a.matchedRank
-              ? `เงื่อนไขที่ ${a.matchedRank}`
-              : a.outcome === 'ALTERNATIVE_OFFERED'
-                ? 'นอกเงื่อนไข 1–4'
-                : ''}
-          </span>
+          <span className="text-xs">{a.matchedRank ? `เงื่อนไขที่ ${a.matchedRank}` : ''}</span>
           <span className="text-xs text-muted">
             {[a.showtimeLabel, a.zoneLabel, a.seatsInfo].filter(Boolean).join(' · ')}
           </span>
-          {a.customerDecision ? (
-            <span className="text-xs">{DECISION[a.customerDecision] ?? a.customerDecision}</span>
-          ) : null}
         </span>
       ),
     },
