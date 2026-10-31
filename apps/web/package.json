@@ -13,15 +13,15 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
-    "@tanstack/react-query": "^5.90.2",
+    "@tanstack/react-query": "^5.105.0",
     "@trionnext/shared": "workspace:*",
     "@trionnext/ui": "workspace:*",
     "next": "^16.4.3",
     "next-intl": "^4.3.12",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "react-hook-form": "^7.65.0",
-    "zod": "^4.1.12"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.91.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.14",
