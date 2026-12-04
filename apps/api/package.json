@@ -18,7 +18,7 @@
     "@node-rs/argon2": "^2.2.2",
     "@trionnext/db": "workspace:*",
     "@trionnext/shared": "workspace:*",
-    "ioredis": "^5.8.1",
+    "ioredis": "^6.0.0",
     "jose": "^6.1.0",
     "nestjs-pino": "^4.4.1",
     "nestjs-zod": "^5.0.1",
